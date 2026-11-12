@@ -1,6 +1,16 @@
-import { config } from 'dotenv';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { config } from 'dotenv';
 
-// CWD 的 .env 优先；仓库根 .env 兜底（pnpm --filter 运行时 CWD 是 apps/api）
-config();
-config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
+// 兼容不同运行布局（cwd=root / cwd=apps/api / src 源码 / dist 产物），逐个候选尝试
+const here = fileURLToPath(new URL('.', import.meta.url));
+const candidates = [
+  resolve(process.cwd(), '.env'),
+  resolve(process.cwd(), '../../.env'),
+  resolve(here, '../../../.env'),
+  resolve(here, '../../../../.env'),
+];
+for (const p of candidates) {
+  if (existsSync(p)) config({ path: p });
+}
