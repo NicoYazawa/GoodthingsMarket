@@ -21,4 +21,8 @@ export class UsersRepository {
   async setRole(id: string, role: Role): Promise<void> {
     await this.prisma.user.update({ where: { id }, data: { role } });
   }
+
+  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({ where: { id }, data: { passwordHash } });
+  }
 }
