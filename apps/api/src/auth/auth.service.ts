@@ -34,13 +34,15 @@ export class AuthService implements AuthFacade {
 
   async refresh(refreshToken: string | null): Promise<AuthTokens> {
     if (!refreshToken) throw this.refreshInvalid();
+    let t: { accessToken: string; refreshToken?: string; expiresIn: number };
     try {
-      const t = await this.tokens.refresh(refreshToken);
-      return this.shape(t);
+      t = await this.tokens.refresh(refreshToken);
     } catch {
       // 未知/过期/复用（整族吊销）统一为 AUTH_REFRESH_INVALID
       throw this.refreshInvalid();
     }
+    // shape 的 INTERNAL_ERROR 兜底必须在 catch 之外，避免被映射成 AUTH_REFRESH_INVALID
+    return this.shape(t);
   }
 
   async logout(refreshToken: string | null): Promise<void> {

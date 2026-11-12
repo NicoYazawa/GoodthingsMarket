@@ -1,4 +1,3 @@
-import { UnauthorizedException } from '@nestjs/common';
 import { AuthenticationModule, AuthenticationStorage, PasswordHasher, TokenService } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -63,12 +62,15 @@ describe('AuthService', () => {
   it('refresh 复用旧 token → AUTH_REFRESH_INVALID 且整族吊销', async () => {
     await ctx.auth.register({ email: 'a@b.com', password: 'longenough1', name: 'A' });
     const { tokens } = await ctx.auth.login({ email: 'a@b.com', password: 'longenough1' });
-    await ctx.auth.refresh(tokens.refreshToken); // 轮换一次
+    const rotated = await ctx.auth.refresh(tokens.refreshToken); // 轮换一次
+    // 旧 token 复用被拒
     await expect(ctx.auth.refresh(tokens.refreshToken)).rejects.toMatchObject({
       response: { code: ErrorCodes.AUTH_REFRESH_INVALID },
     });
-    // 轮换出的新 token 也随家族吊销失效
-    await expect(ctx.auth.refresh(tokens.refreshToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    // 轮换出的新 token 也随家族吊销失效（真实断言，而非只用旧 token）
+    await expect(ctx.auth.refresh(rotated.refreshToken)).rejects.toMatchObject({
+      response: { code: ErrorCodes.AUTH_REFRESH_INVALID },
+    });
   });
 
   it('logout 后 refresh 失效', async () => {
