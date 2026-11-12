@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.js';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';

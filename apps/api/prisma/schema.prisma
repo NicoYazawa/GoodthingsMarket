@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+enum ProductStatus {
+  DRAFT
+  ON_SALE
+  OFF_SALE
+}
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SHIPPED
+  COMPLETED
+  CANCELLED
+  REFUNDING
+  REFUNDED
+}
+enum PaymentProvider {
+  ALIPAY
+  STRIPE
+}
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+enum OrderOperator {
+  USER
+  ADMIN
+  SYSTEM
+}
+enum AnalyticsEventType {
+  SEARCH
+  AI_QUERY
+  PRODUCT_CLICK
+  PRODUCT_VIEW
+  ADD_TO_CART
+}
+enum AnalyticsSource {
+  STANDARD
+  AI_ASSISTANT
+  DIRECT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  addresses    Address[]
+  orders       Order[]
+  carts        Cart[]
+  refreshTokens RefreshToken[]
+}
+
+model Address {
+  id           String  @id @default(cuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  receiverName String
+  phone        String
+  province     String
+  city         String
+  district     String
+  detail       String
+  isDefault    Boolean @default(false)
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  nameI18n Json
+  slug     String     @unique
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  sort     Int        @default(0)
+  products Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  categoryId       String
+  category         Category      @relation(fields: [categoryId], references: [id])
+  nameI18n         Json
+  descriptionI18n  Json
+  status           ProductStatus @default(DRAFT)
+  createdAt        DateTime      @default(now())
+  images           ProductImage[]
+  skus             ProductSku[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  sort      Int     @default(0)
+}
+
+model ProductSku {
+  id        String      @id @default(cuid())
+  productId String
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  specName  String
+  price     Decimal     @db.Decimal(10, 2)
+  stock     Int         @default(0)
+  skuCode   String      @unique
+  cartItems CartItem[]
+}
+
+model Cart {
+  id     String     @id @default(cuid())
+  userId String     @unique
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  CartItem[]
+}
+
+model CartItem {
+  id       String     @id @default(cuid())
+  cartId   String
+  cart     Cart       @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  skuId    String
+  sku      ProductSku @relation(fields: [skuId], references: [id])
+  quantity Int
+  @@unique([cartId, skuId])
+}
+
+model Order {
+  id              String           @id @default(cuid())
+  orderNo         String           @unique
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  addressSnapshot Json
+  totalAmount     Decimal          @db.Decimal(10, 2)
+  status          OrderStatus      @default(PENDING_PAYMENT)
+  cancelDeadline  DateTime?
+  createdAt       DateTime         @default(now())
+  paidAt          DateTime?
+  shippedAt       DateTime?
+  completedAt     DateTime?
+  items           OrderItem[]
+  history         OrderStatusHistory[]
+  payments        Payment[]
+}
+
+model OrderItem {
+  id                  String  @id @default(cuid())
+  orderId             String
+  order               Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  skuId               String
+  productId           String
+  productNameSnapshot String
+  skuSpecSnapshot     String
+  priceSnapshot       Decimal @db.Decimal(10, 2)
+  quantity            Int
+  imageUrlSnapshot    String?
+}
+
+model OrderStatusHistory {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  operator   OrderOperator
+  note       String?
+  createdAt  DateTime      @default(now())
+}
+
+model Payment {
+  id              String          @id @default(cuid())
+  orderId         String
+  order           Order           @relation(fields: [orderId], references: [id])
+  provider        PaymentProvider
+  amount          Decimal         @db.Decimal(10, 2)
+  status          PaymentStatus   @default(PENDING)
+  externalTradeNo String?         @unique
+  callbackRaw     Json?
+  createdAt       DateTime        @default(now())
+  paidAt          DateTime?
+}
+
+model AnalyticsEvent {
+  id        String              @id @default(cuid())
+  type      AnalyticsEventType
+  source    AnalyticsSource
+  query     String?
+  productId String?
+  userId    String?
+  metadata  Json?
+  createdAt DateTime            @default(now())
+  @@index([type, createdAt])
+  @@index([source, createdAt])
+}
+
+model RefreshToken {
+  id              String    @id
+  familyId        String
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime
+  expiresAt       DateTime
+  familyExpiresAt DateTime
+  usedAt          DateTime?
+  claims          Json?
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+}
+
+model RevokedTokenFamily {
+  familyId  String   @id
+  revokedAt DateTime
+}
