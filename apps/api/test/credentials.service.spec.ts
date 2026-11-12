@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CredentialsService } from '../src/auth/credentials.service.js';
 import { UsersRepository } from '../src/users/users.repository.js';
 import { ErrorCodes } from '@gm/shared';
@@ -28,6 +28,21 @@ describe('CredentialsService', () => {
     } catch (e) {
       expect(e).toBeInstanceOf(ConflictException);
       expect((e as ConflictException).getResponse()).toMatchObject({ code: ErrorCodes.AUTH_EMAIL_TAKEN });
+    }
+  });
+
+  it('并发注册撞唯一约束（P2002）也映射 AUTH_EMAIL_TAKEN', async () => {
+    await service.register({ email: 'a@b.com', password: 'longenough1', name: 'A' });
+    // 模拟竞态：预检读到 null，create 撞唯一约束
+    vi.spyOn(users, 'findByEmail').mockResolvedValue(null);
+    try {
+      await service.register({ email: 'a@b.com', password: 'longenough1', name: 'B' });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConflictException);
+      expect((e as ConflictException).getResponse()).toMatchObject({ code: ErrorCodes.AUTH_EMAIL_TAKEN });
+    } finally {
+      vi.restoreAllMocks();
     }
   });
 

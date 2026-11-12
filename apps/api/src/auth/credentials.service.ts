@@ -13,15 +13,25 @@ export class CredentialsService {
 
   async register(input: RegisterInput): Promise<User> {
     if (await this.users.findByEmail(input.email)) {
-      throw new ConflictException({
-        code: ErrorCodes.AUTH_EMAIL_TAKEN,
-        message: 'Email already registered',
-      });
+      throw this.emailTaken();
     }
-    return this.users.create({
-      email: input.email,
-      name: input.name,
-      passwordHash: await this.passwordHasher.hash(input.password),
+    try {
+      return await this.users.create({
+        email: input.email,
+        name: input.name,
+        passwordHash: await this.passwordHasher.hash(input.password),
+      });
+    } catch (e) {
+      // 并发注册撞 email 唯一约束（P2002）同样映射为 409 信封
+      if ((e as { code?: string }).code === 'P2002') throw this.emailTaken();
+      throw e;
+    }
+  }
+
+  private emailTaken(): ConflictException {
+    return new ConflictException({
+      code: ErrorCodes.AUTH_EMAIL_TAKEN,
+      message: 'Email already registered',
     });
   }
 
