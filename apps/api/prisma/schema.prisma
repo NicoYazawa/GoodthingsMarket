@@ -63,7 +63,6 @@ model User {
   addresses    Address[]
   orders       Order[]
   carts        Cart[]
-  refreshTokens RefreshToken[]
 }
 
 model Address {
@@ -209,8 +208,7 @@ model AnalyticsEvent {
 model RefreshToken {
   id              String    @id
   familyId        String
-  userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String    // 无外键：官方 store 契约允许合成 userId，吊销语义由应用层保证
   createdAt       DateTime
   expiresAt       DateTime
   familyExpiresAt DateTime
