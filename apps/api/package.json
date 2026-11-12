@@ -8,7 +8,7 @@
     "lint": "eslint src test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsc -p tsconfig.json && node dist/prisma/seed.js"
   },
   "dependencies": {
     "@gm/shared": "workspace:*",
