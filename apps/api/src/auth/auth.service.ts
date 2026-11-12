@@ -1,5 +1,5 @@
 import { Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { TokenService } from '@nestjs/authentication';
+import { RefreshTokenError, TokenService } from '@nestjs/authentication';
 import { ErrorCodes, type LoginInput, type RegisterInput, type UserPublic } from '@gm/shared';
 import type { AuthFacade, AuthResult, AuthTokens } from './auth.facade.js';
 import { toUserPublic } from './auth.facade.js';
@@ -37,9 +37,11 @@ export class AuthService implements AuthFacade {
     let t: { accessToken: string; refreshToken?: string; expiresIn: number };
     try {
       t = await this.tokens.refresh(refreshToken);
-    } catch {
-      // 未知/过期/复用（整族吊销）统一为 AUTH_REFRESH_INVALID
-      throw this.refreshInvalid();
+    } catch (e) {
+      // 仅认证语义失败（未知/过期/复用→整族吊销）映射为 AUTH_REFRESH_INVALID；
+      // 基础设施错误（如 DB 故障）原样抛出，不得伪装成登录过期
+      if (e instanceof RefreshTokenError) throw this.refreshInvalid();
+      throw e;
     }
     // shape 的 INTERNAL_ERROR 兜底必须在 catch 之外，避免被映射成 AUTH_REFRESH_INVALID
     return this.shape(t);

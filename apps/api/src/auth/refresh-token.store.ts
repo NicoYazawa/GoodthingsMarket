@@ -4,6 +4,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class PrismaRefreshTokenStore implements RefreshTokenStore {
+  // 与官方 InMemoryRefreshTokenStore 同语义的清扫门限：写入攒到阈值才清过期家族，
+  // 小样本（契约测试）永不触发，过期夹具可回读；长期运行则有界增长。
+  private savesSinceSweep = 0;
+  private sweepAt = 1_024;
+
   constructor(private readonly prisma: PrismaService) {}
 
   private toRecord(row: {
@@ -28,8 +33,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async saveRefreshToken(r: RefreshTokenRecord): Promise<void> {
-    // 契约：纯插入。已用/过期记录也必须保留（getRefreshToken 由 TokenService 自行判定），
-    // 任何隐式清理都会破坏契约（过期记录回读、并发轮换竞态）。
+    // 契约：纯插入。已用/过期记录必须保留到清扫门限（getRefreshToken 由 TokenService 自行判定）。
     await this.prisma.refreshToken.create({
       data: {
         id: r.id,
@@ -42,6 +46,25 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
         claims: (r.claims ?? undefined) as object | undefined,
       },
     });
+    this.savesSinceSweep += 1;
+    if (this.savesSinceSweep >= this.sweepAt) {
+      await this.sweep(r.createdAt.getTime());
+    }
+  }
+
+  /** 清扫 familyExpiresAt 已过的家族及其吊销标记（官方 store 同款语义）。 */
+  private async sweep(now: number): Promise<void> {
+    this.savesSinceSweep = 0;
+    const expired = await this.prisma.refreshToken.findMany({
+      where: { familyExpiresAt: { lte: new Date(now) } },
+      select: { id: true, familyId: true },
+    });
+    if (expired.length === 0) return;
+    const familyIds = [...new Set(expired.map((e) => e.familyId))];
+    await this.prisma.$transaction([
+      this.prisma.refreshToken.deleteMany({ where: { id: { in: expired.map((e) => e.id) } } }),
+      this.prisma.revokedTokenFamily.deleteMany({ where: { familyId: { in: familyIds } } }),
+    ]);
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {

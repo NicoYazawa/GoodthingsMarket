@@ -37,6 +37,20 @@ describe('auth endpoints', () => {
     expect(res.body.user.email).toBe('a@b.com');
     expect(res.body.accessToken).toBeTruthy();
     expect(res.body.refreshToken).toBeUndefined();
+    const cookie = res.headers['set-cookie'].find((c: string) => c.startsWith('gm_rt='));
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Path=/api/auth');
+    expect(cookie).toContain('SameSite=Lax');
+  });
+
+  it('sign-in 正确密码 → 200 + Set-Cookie gm_rt，响应体不含 refreshToken', async () => {
+    const a = agent();
+    await register(a);
+    const res = await a.post('/api/auth/sign-in').send({ email: 'a@b.com', password: 'longenough1' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe('a@b.com');
+    expect(res.body.accessToken).toBeTruthy();
+    expect(res.body.refreshToken).toBeUndefined();
     expect(res.headers['set-cookie'].join(';')).toContain('gm_rt=');
   });
 
@@ -79,6 +93,9 @@ describe('auth endpoints', () => {
     await register(a);
     const out = await a.post('/api/auth/sign-out');
     expect(out.status).toBe(204);
+    const cleared = out.headers['set-cookie'].join(';');
+    expect(cleared).toContain('gm_rt=');
+    expect(cleared).toContain('1970'); // 过期时间戳 = 清除
     const res = await a.post('/api/auth/refresh');
     expect(res.status).toBe(401);
     expect(res.body.code).toBe(ErrorCodes.AUTH_REFRESH_INVALID);

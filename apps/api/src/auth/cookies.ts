@@ -18,7 +18,9 @@ export function setRefreshCookie(res: Response, token: string): void {
 }
 
 export function clearRefreshCookie(res: Response): void {
-  res.clearCookie(REFRESH_COOKIE, cookieOptions());
+  // Express 文档约定：clearCookie 的 options 不带 maxAge/expires
+  const { maxAge: _maxAge, ...rest } = cookieOptions();
+  res.clearCookie(REFRESH_COOKIE, rest);
 }
 
 export function readRefreshCookie(req: Request): string | null {
