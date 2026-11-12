@@ -45,7 +45,7 @@
 | 样式 | Tailwind CSS | 4.x + shadcn/ui | |
 | 语言 | TypeScript | 5.9.x，strict | |
 | 图表 | recharts | 当前稳定 | 折线/柱状/环形/漏斗 |
-| 测试 | Jest（API）+ Vitest + RTL（Web） | 当前稳定 | E2E 后补 Playwright |
+| 测试 | Vitest（全仓：API/Web/shared）+ RTL（Web） | 当前稳定 | API 测试同用 Vitest + supertest，避开 Jest 与 Nest 12 ESM 包的兼容坑 |
 | 仓库 | pnpm workspaces + Turborepo | 当前稳定 | |
 | 数据库 | PostgreSQL | 16+ | 本地 docker-compose |
 
@@ -98,7 +98,7 @@ Coupon、Review、Refund、Favorite。
 - 依赖 `@nestjs/authentication` 0.1.x（**锁定精确版本**，升级单独评估 changelog）。
 - **薄用法**：仅邮箱+密码注册/登录、access/refresh token、全局守卫、`@Public()` 与当前用户装饰器。TOTP/魔法链接/OIDC 不用。
 - **防腐层**：`apps/api/src/auth/` 定义 `AuthFacade` 接口（login / refresh / logout / currentUser），业务模块只依赖该接口与 `packages/shared` 的 `User` 类型，不直接 import 包内类型。若 0.1.x API 大改或踩坑，仅替换 `auth/` 目录内部实现（如换 Passport 标准栈），业务代码零改动。
-- 密码哈希用包内置能力（bcrypt/argon2），不自行调参。
+- 密码哈希用包内置 `PasswordHasher`（node:crypto scrypt，OWASP 参数 N=2^17，自带 `needsRehash` 登录时升级），不自行调参、不引 bcrypt。
 - Token 存放：refresh token → httpOnly cookie；access token → 前端内存（不落 localStorage）。
 - `/admin` 路由前端角色守卫 + 后端 ADMIN 角色校验（守卫双保险）。
 - seed 脚本初始化管理员账号与演示数据（分类、商品、SKU）。
