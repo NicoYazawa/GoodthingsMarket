@@ -1,15 +1,20 @@
 import { z } from 'zod';
 import { I18nTextSchema } from './common.js';
 
-export const productListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(12),
-  search: z.string().max(100).optional(),
-  categoryId: z.string().optional(),
-  minPrice: z.coerce.number().min(0).optional(),
-  maxPrice: z.coerce.number().min(0).optional(),
-  sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
-});
+export const productListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(12),
+    search: z.string().max(100).optional(),
+    categoryId: z.string().optional(),
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
+    sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+  })
+  .refine((v) => v.minPrice === undefined || v.maxPrice === undefined || v.minPrice <= v.maxPrice, {
+    message: 'minPrice must be <= maxPrice',
+    path: ['minPrice'],
+  });
 export type ProductListQuery = z.infer<typeof productListQuerySchema>;
 
 export const skuPublicSchema = z.object({

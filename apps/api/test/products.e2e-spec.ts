@@ -83,6 +83,16 @@ describe('products (buyer read)', () => {
     expect(byOther.body.total).toBe(0);
   });
 
+  it('搜索字面匹配：LIKE 元字符不作通配', async () => {
+    // 香薰蜡烛含「香」+ 任意字（unescaped '_' 会命中），字面「香_」应零命中
+    const underscore = await request(app.getHttpServer()).get('/api/products?search=' + encodeURIComponent('香_'));
+    expect(underscore.body.items).toHaveLength(0);
+    // 倒置价格区间 → 400
+    const inverted = await request(app.getHttpServer()).get('/api/products?minPrice=500&maxPrice=200');
+    expect(inverted.status).toBe(400);
+    expect(inverted.body.code).toBe(ErrorCodes.VALIDATION_FAILED);
+  });
+
   it('排序：price_asc / price_desc', async () => {
     const asc = await request(app.getHttpServer()).get('/api/products?sort=price_asc');
     expect(asc.body.items.map((i: { id: string }) => i.id)).toEqual(['p2', 'p1']);

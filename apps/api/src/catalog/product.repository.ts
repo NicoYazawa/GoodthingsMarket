@@ -47,7 +47,8 @@ export class ProductRepository {
     const parts: Prisma.Sql[] = [];
     if (!includeHidden) parts.push(Prisma.sql`p."status" = 'ON_SALE'`);
     if (q.search) {
-      const like = `%${q.search}%`;
+      // 字面匹配：转义 LIKE 元字符，否则用户输入的 % / _ 会被当通配符
+      const like = `%${q.search.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
       parts.push(Prisma.sql`((p."nameI18n"->>'zh') ILIKE ${like} OR (p."nameI18n"->>'en') ILIKE ${like}
         OR (p."descriptionI18n"->>'zh') ILIKE ${like} OR (p."descriptionI18n"->>'en') ILIKE ${like})`);
     }
