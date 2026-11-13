@@ -9,5 +9,9 @@ export const enUS = {
     VALIDATION_FAILED: 'Invalid input', AUTH_EMAIL_TAKEN: 'Email already registered',
     AUTH_INVALID_CREDENTIALS: 'Invalid email or password', AUTH_REFRESH_INVALID: 'Session expired, please log in again',
     AUTH_UNAUTHENTICATED: 'Please log in', AUTH_FORBIDDEN: 'No permission', INTERNAL_ERROR: 'Something went wrong',
+    NOT_FOUND: 'Not found', METHOD_NOT_ALLOWED: 'Method not allowed', REQUEST_FAILED: 'Bad request',
+    PRODUCT_NOT_FOUND: 'Product not found', CATEGORY_NOT_FOUND: 'Category not found',
+    CATEGORY_IN_USE: 'Category still has products', SKU_NOT_FOUND: 'SKU not found',
+    LAST_SKU: 'Keep at least one SKU', INVALID_STATE: 'Invalid state for this action',
   },
 } as const;

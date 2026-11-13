@@ -9,5 +9,9 @@ export const zhCN = {
     VALIDATION_FAILED: '输入有误', AUTH_EMAIL_TAKEN: '该邮箱已注册',
     AUTH_INVALID_CREDENTIALS: '邮箱或密码错误', AUTH_REFRESH_INVALID: '登录已过期，请重新登录',
     AUTH_UNAUTHENTICATED: '请先登录', AUTH_FORBIDDEN: '没有权限', INTERNAL_ERROR: '服务器开小差了',
+    NOT_FOUND: '资源不存在', METHOD_NOT_ALLOWED: '请求方法不允许', REQUEST_FAILED: '请求无效',
+    PRODUCT_NOT_FOUND: '商品不存在或已下架', CATEGORY_NOT_FOUND: '分类不存在',
+    CATEGORY_IN_USE: '该分类下还有商品，无法删除', SKU_NOT_FOUND: '规格不存在',
+    LAST_SKU: '至少保留一个规格', INVALID_STATE: '当前状态不允许该操作',
   },
 } as const;

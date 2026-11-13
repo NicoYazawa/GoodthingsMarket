@@ -14,10 +14,7 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       const body: ErrorEnvelope =
         typeof raw === 'object' && raw !== null && 'code' in raw
           ? (raw as ErrorEnvelope)
-          : {
-              code: status === HttpStatus.UNAUTHORIZED ? ErrorCodes.AUTH_UNAUTHENTICATED : ErrorCodes.VALIDATION_FAILED,
-              message: exception.message,
-            };
+          : { code: codeForStatus(status), message: exception.message };
       res.status(status).json(body);
       return;
     }
@@ -27,4 +24,13 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
       message: 'Internal server error',
     } satisfies ErrorEnvelope);
   }
+}
+
+export function codeForStatus(status: number): string {
+  if (status === 401) return ErrorCodes.AUTH_UNAUTHENTICATED;
+  if (status === 403) return ErrorCodes.AUTH_FORBIDDEN;
+  if (status === 404) return ErrorCodes.NOT_FOUND;
+  if (status === 405) return ErrorCodes.METHOD_NOT_ALLOWED;
+  if (status >= 400 && status < 500) return ErrorCodes.REQUEST_FAILED;
+  return ErrorCodes.INTERNAL_ERROR;
 }
