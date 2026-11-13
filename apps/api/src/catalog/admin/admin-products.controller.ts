@@ -17,8 +17,9 @@ export class AdminProductsController {
   ) {}
 
   @Get()
-  list(@Query({ schema: adminListQuerySchema }) q: AdminListQuery) {
-    return this.repo.listAdmin(q);
+  async list(@Query({ schema: adminListQuerySchema }) q: AdminListQuery) {
+    const { items, total } = await this.repo.listAdmin(q);
+    return { items, total, page: q.page, limit: q.limit };
   }
 
   @Post()

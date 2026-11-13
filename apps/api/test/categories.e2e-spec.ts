@@ -98,6 +98,46 @@ describe('categories', () => {
     expect(emptyPatch.body.code).toBe(ErrorCodes.VALIDATION_FAILED);
   });
 
+  it('parentId 语义：空串拒绝、null 移回根、自环/深环拒绝；重复 slug → 409', async () => {
+    const token = await adminToken();
+    const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+
+    const a = await auth(request(app.getHttpServer()).post('/api/admin/categories'))
+      .send({ slug: 'a', nameI18n: { zh: 'A', en: 'A' } });
+    const b = await auth(request(app.getHttpServer()).post('/api/admin/categories'))
+      .send({ slug: 'b', nameI18n: { zh: 'B', en: 'B' }, parentId: a.body.id });
+
+    // 空串 parentId → 400（schema min(1)）
+    const empty = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${a.body.id}`))
+      .send({ parentId: '' });
+    expect(empty.status).toBe(400);
+
+    // 自环 → 400 INVALID_STATE
+    const self = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${a.body.id}`))
+      .send({ parentId: a.body.id });
+    expect(self.status).toBe(400);
+    expect(self.body.code).toBe(ErrorCodes.INVALID_STATE);
+
+    // 深环（a 挂到 b 下，b 已在 a 下）→ 400
+    const cycle = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${a.body.id}`))
+      .send({ parentId: b.body.id });
+    expect(cycle.status).toBe(400);
+    expect(cycle.body.code).toBe(ErrorCodes.INVALID_STATE);
+
+    // null → 移回根级（买家树仍可见）
+    const root = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${b.body.id}`))
+      .send({ parentId: null });
+    expect(root.status).toBe(200);
+    const tree = await request(app.getHttpServer()).get('/api/categories');
+    expect(tree.body.map((c: { slug: string }) => c.slug).sort()).toEqual(['a', 'b']);
+
+    // 重复 slug → 409 SLUG_TAKEN
+    const dup = await auth(request(app.getHttpServer()).post('/api/admin/categories'))
+      .send({ slug: 'a', nameI18n: { zh: 'x', en: 'x' } });
+    expect(dup.status).toBe(409);
+    expect(dup.body.code).toBe(ErrorCodes.SLUG_TAKEN);
+  });
+
   it('管理端点拒绝非 ADMIN 与游客', async () => {
     const res = await request(app.getHttpServer()).post('/api/admin/categories').send({ slug: 'x', nameI18n: { zh: 'x', en: 'x' } });
     expect(res.status).toBe(401);

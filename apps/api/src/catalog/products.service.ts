@@ -14,24 +14,35 @@ function assertSellable(skus: ProductSku[]): void {
   }
 }
 
+function rethrowSkuCodeTaken(e: unknown): never {
+  if ((e as { code?: string }).code === 'P2002') {
+    throw new ConflictException({ code: ErrorCodes.SKU_CODE_TAKEN, message: 'SKU code already taken' });
+  }
+  throw e;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(input: CreateProductInput): Promise<ProductPublic> {
     await this.requireCategory(input.categoryId);
-    const p = await this.prisma.product.create({
-      data: {
-        categoryId: input.categoryId,
-        nameI18n: input.nameI18n as object,
-        descriptionI18n: input.descriptionI18n as object,
-        status: input.status,
-        images: { create: input.images },
-        skus: { create: input.skus },
-      },
-      include: { images: true, skus: true },
-    });
-    return this.toPublic(p);
+    try {
+      const p = await this.prisma.product.create({
+        data: {
+          categoryId: input.categoryId,
+          nameI18n: input.nameI18n as object,
+          descriptionI18n: input.descriptionI18n as object,
+          status: input.status,
+          images: { create: input.images },
+          skus: { create: input.skus },
+        },
+        include: { images: true, skus: true },
+      });
+      return this.toPublic(p);
+    } catch (e) {
+      return rethrowSkuCodeTaken(e);
+    }
   }
 
   async update(id: string, input: UpdateProductInput): Promise<ProductPublic> {
@@ -74,12 +85,20 @@ export class ProductsService {
 
   async addSku(productId: string, input: SkuInput): Promise<SkuPublic> {
     await this.requireProduct(productId);
-    return toSkuPublic(await this.prisma.productSku.create({ data: { ...input, productId } }));
+    try {
+      return toSkuPublic(await this.prisma.productSku.create({ data: { ...input, productId } }));
+    } catch (e) {
+      return rethrowSkuCodeTaken(e);
+    }
   }
 
   async updateSku(productId: string, skuId: string, input: Partial<SkuInput>): Promise<SkuPublic> {
     await this.requireSku(productId, skuId);
-    return toSkuPublic(await this.prisma.productSku.update({ where: { id: skuId }, data: input }));
+    try {
+      return toSkuPublic(await this.prisma.productSku.update({ where: { id: skuId }, data: input }));
+    } catch (e) {
+      return rethrowSkuCodeTaken(e);
+    }
   }
 
   async removeSku(productId: string, skuId: string): Promise<void> {

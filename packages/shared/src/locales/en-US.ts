@@ -13,5 +13,6 @@ export const enUS = {
     PRODUCT_NOT_FOUND: 'Product not found', CATEGORY_NOT_FOUND: 'Category not found',
     CATEGORY_IN_USE: 'Category still has products', SKU_NOT_FOUND: 'SKU not found',
     LAST_SKU: 'Keep at least one SKU', INVALID_STATE: 'Invalid state for this action',
+    SLUG_TAKEN: 'Category slug already taken', SKU_CODE_TAKEN: 'SKU code already taken',
   },
 } as const;

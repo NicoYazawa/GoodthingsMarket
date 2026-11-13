@@ -15,6 +15,8 @@ export const ErrorCodes = {
   SKU_NOT_FOUND: 'SKU_NOT_FOUND',
   LAST_SKU: 'LAST_SKU',
   INVALID_STATE: 'INVALID_STATE',
+  SLUG_TAKEN: 'SLUG_TAKEN',
+  SKU_CODE_TAKEN: 'SKU_CODE_TAKEN',
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

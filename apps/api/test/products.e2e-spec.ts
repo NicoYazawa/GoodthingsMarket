@@ -83,6 +83,24 @@ describe('products (buyer read)', () => {
     expect(byOther.body.total).toBe(0);
   });
 
+  it('价格筛选单 SKU 落区间语义：跨界多 SKU 不命中', async () => {
+    // p4 的 SKU [50, 1000] 与 [200,500] 跨界但无单 SKU 落区间 → 不命中
+    await prisma.product.create({
+      data: {
+        id: 'p4', categoryId: 'c1', status: 'ON_SALE',
+        nameI18n: { zh: '跨界商品', en: 'Span Item' }, descriptionI18n: { zh: 'x', en: 'x' },
+        skus: { create: [
+          { id: 's4a', specName: '低', price: 50, stock: 1, skuCode: 'SP-LO' },
+          { id: 's4b', specName: '高', price: 1000, stock: 1, skuCode: 'SP-HI' },
+        ] },
+      },
+    });
+    const res = await request(app.getHttpServer()).get('/api/products?minPrice=200&maxPrice=500');
+    expect(res.body.items.map((i: { id: string }) => i.id)).toEqual(['p1']); // p4 不在
+    const wide = await request(app.getHttpServer()).get('/api/products?minPrice=40&maxPrice=1100');
+    expect(wide.body.total).toBe(3); // p4 的两个 SKU 都有落区间
+  });
+
   it('搜索字面匹配：LIKE 元字符不作通配', async () => {
     // 香薰蜡烛含「香」+ 任意字（unescaped '_' 会命中），字面「香_」应零命中
     const underscore = await request(app.getHttpServer()).get('/api/products?search=' + encodeURIComponent('香_'));
@@ -221,7 +239,7 @@ describe('products (admin write)', () => {
     expect(replaced.body.images[0].url).toBe('https://example.com/new.jpg');
   });
 
-  it('管理端列表：可见全状态并可按 status 过滤', async () => {
+  it('管理端列表：可见全状态并可按 status 过滤；条目带 status + 分页回显', async () => {
     const token = await adminToken();
     await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
     await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
@@ -230,9 +248,25 @@ describe('products (admin write)', () => {
     });
     const all = await auth(request(app.getHttpServer()).get('/api/admin/products'), token);
     expect(all.body.total).toBe(1);
+    expect(all.body.page).toBe(1);
+    expect(all.body.limit).toBe(12);
+    expect(all.body.items[0].status).toBe('DRAFT');
     const drafts = await auth(request(app.getHttpServer()).get('/api/admin/products?status=DRAFT'), token);
     expect(drafts.body.total).toBe(1);
     const live = await auth(request(app.getHttpServer()).get('/api/admin/products?status=ON_SALE'), token);
     expect(live.body.total).toBe(0);
+  });
+
+  it('重复 skuCode → 409 SKU_CODE_TAKEN', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    const p = await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1', nameI18n: { zh: 'x', en: 'x' }, descriptionI18n: { zh: 'x', en: 'x' },
+      skus: [{ specName: 'a', price: 10, stock: 1, skuCode: 'DUP-1' }],
+    });
+    const dup = await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/skus`), token)
+      .send({ specName: 'b', price: 20, stock: 1, skuCode: 'DUP-1' });
+    expect(dup.status).toBe(409);
+    expect(dup.body.code).toBe(ErrorCodes.SKU_CODE_TAKEN);
   });
 });

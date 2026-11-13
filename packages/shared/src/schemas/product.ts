@@ -43,6 +43,9 @@ export interface ProductPublic extends ProductListItem {
   status: 'DRAFT' | 'ON_SALE' | 'OFF_SALE';
 }
 
+/** 管理端列表条目：在列表项上带 status（状态徽标/上下架按钮需要） */
+export type AdminProductListItem = ProductListItem & { status: 'DRAFT' | 'ON_SALE' | 'OFF_SALE' };
+
 export const skuInputSchema = z.object({
   specName: z.string().min(1).max(100),
   price: z.number().positive(),

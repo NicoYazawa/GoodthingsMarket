@@ -13,5 +13,6 @@ export const zhCN = {
     PRODUCT_NOT_FOUND: '商品不存在或已下架', CATEGORY_NOT_FOUND: '分类不存在',
     CATEGORY_IN_USE: '该分类下还有商品，无法删除', SKU_NOT_FOUND: '规格不存在',
     LAST_SKU: '至少保留一个规格', INVALID_STATE: '当前状态不允许该操作',
+    SLUG_TAKEN: '该分类标识已被占用', SKU_CODE_TAKEN: '该规格编码已被占用',
   },
 } as const;

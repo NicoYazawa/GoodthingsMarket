@@ -47,10 +47,10 @@
 | GET | /api/products/:id | 商品详情（仅 ON_SALE） | 200 `ProductPublic` |
 | POST | /api/admin/categories | 新建分类（ADMIN） | 201 |
 | PATCH/DELETE | /api/admin/categories/:id | 改/删分类（删空分类） | 200/204 |
-| POST/PATCH | /api/admin/products | 新建/更新商品（嵌套图片与 SKU） | 201/200 |
+| POST/PATCH | /api/admin/products[/:id] | 新建/更新商品（嵌套图片与 SKU） | 201/200 |
 | POST | /api/admin/products/:id/{on-sale,off-sale} | 上下架 | 200 |
 | POST/PATCH/DELETE | /api/admin/products/:id/skus[/:skuId] | SKU 增改删 | 201/200/204 |
-| GET | /api/admin/products | 全状态列表（status 过滤） | 200 同列表形状 |
+| GET | /api/admin/products | 全状态列表（status 过滤） | 200 `{ items(含 status), total, page, limit }` |
 
 > 价格筛选语义：`minPrice/maxPrice` = 「存在 SKU 价格落在区间内」。搜索为字面匹配（LIKE 元字符已转义）。
 

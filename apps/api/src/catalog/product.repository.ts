@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
-import type { AdminListQuery, ProductListQuery, ProductListItem, ProductPublic } from '@gm/shared';
+import type { AdminListQuery, AdminProductListItem, ProductListQuery, ProductListItem, ProductPublic } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toProductListItem } from './mappers.js';
 
@@ -14,8 +14,15 @@ export class ProductRepository {
     return this.list(q, false);
   }
 
-  async listAdmin(q: AdminListQuery): Promise<{ items: ProductListItem[]; total: number }> {
-    return this.list(q, true);
+  async listAdmin(q: AdminListQuery): Promise<{ items: AdminProductListItem[]; total: number }> {
+    const { items, total } = await this.list(q, true);
+    // 管理端条目带 status（列表页需要状态徽标）
+    const withStatus = await this.prisma.product.findMany({
+      where: { id: { in: items.map((i) => i.id) } },
+      select: { id: true, status: true },
+    });
+    const statusById = new Map(withStatus.map((r) => [r.id, r.status]));
+    return { items: items.map((i) => ({ ...i, status: statusById.get(i.id) ?? 'DRAFT' })), total };
   }
 
   private async list(q: ListQuery, includeHidden: boolean): Promise<{ items: ProductListItem[]; total: number }> {
@@ -64,10 +71,13 @@ export class ProductRepository {
         OR (p."descriptionI18n"->>'zh') ILIKE ${like} OR (p."descriptionI18n"->>'en') ILIKE ${like})`);
     }
     if (q.categoryId) parts.push(Prisma.sql`p."categoryId" = ${q.categoryId}`);
-    if (q.minPrice !== undefined) {
+    // 契约语义：「存在 SKU 价格落在区间内」——双边界合并为单个 EXISTS（同一 SKU 满足两侧），
+    // 否则 [50,1000] 的商品会被 [200,500] 跨界命中
+    if (q.minPrice !== undefined && q.maxPrice !== undefined) {
+      parts.push(Prisma.sql`EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p.id AND s.price >= ${q.minPrice} AND s.price <= ${q.maxPrice})`);
+    } else if (q.minPrice !== undefined) {
       parts.push(Prisma.sql`EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p.id AND s.price >= ${q.minPrice})`);
-    }
-    if (q.maxPrice !== undefined) {
+    } else if (q.maxPrice !== undefined) {
       parts.push(Prisma.sql`EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p.id AND s.price <= ${q.maxPrice})`);
     }
     return parts.length > 0 ? Prisma.join(parts, ' AND ') : Prisma.sql`TRUE`;

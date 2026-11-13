@@ -1,9 +1,13 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CategoryNode, CreateCategoryInput, UpdateCategoryInput } from '@gm/shared';
 import { ErrorCodes } from '@gm/shared';
 import { CategoryRepository } from './category.repository.js';
 import { toCategoryNode } from './mappers.js';
 import type { Category } from '../generated/prisma/client.js';
+
+function isPrismaCode(e: unknown, code: string): boolean {
+  return (e as { code?: string }).code === code;
+}
 
 @Injectable()
 export class CategoriesService {
@@ -24,20 +28,32 @@ export class CategoriesService {
   }
 
   async create(input: CreateCategoryInput): Promise<Category> {
-    if (input.parentId && !(await this.repo.findById(input.parentId))) {
-      throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Parent not found' });
+    if (input.parentId) await this.requireParent(input.parentId, null);
+    try {
+      return await this.repo.create(input);
+    } catch (e) {
+      if (isPrismaCode(e, 'P2002')) {
+        throw new ConflictException({ code: ErrorCodes.SLUG_TAKEN, message: 'Category slug already taken' });
+      }
+      throw e;
     }
-    return this.repo.create(input);
   }
 
   async update(id: string, input: UpdateCategoryInput): Promise<Category> {
     if (!(await this.repo.findById(id))) {
       throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Category not found' });
     }
-    if (input.parentId && !(await this.repo.findById(input.parentId))) {
-      throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Parent not found' });
+    if (input.parentId !== undefined && input.parentId !== null) {
+      await this.requireParent(input.parentId, id);
     }
-    return this.repo.update(id, input);
+    try {
+      return await this.repo.update(id, input);
+    } catch (e) {
+      if (isPrismaCode(e, 'P2002')) {
+        throw new ConflictException({ code: ErrorCodes.SLUG_TAKEN, message: 'Category slug already taken' });
+      }
+      throw e;
+    }
   }
 
   async remove(id: string): Promise<void> {
@@ -47,6 +63,34 @@ export class CategoriesService {
     if ((await this.repo.countProducts(id)) > 0) {
       throw new ConflictException({ code: ErrorCodes.CATEGORY_IN_USE, message: 'Category still has products' });
     }
-    await this.repo.deleteById(id);
+    try {
+      await this.repo.deleteById(id);
+    } catch (e) {
+      // 删除竞态：期间新挂商品触发 FK Restrict → 语义仍为「分类在用」
+      if (isPrismaCode(e, 'P2003')) {
+        throw new ConflictException({ code: ErrorCodes.CATEGORY_IN_USE, message: 'Category still has products' });
+      }
+      throw e;
+    }
+  }
+
+  /** 父级必须存在，且不得把自身或后代设为父级（成环会让子树从树中静默消失）。 */
+  private async requireParent(parentId: string, selfId: string | null): Promise<void> {
+    const parent = await this.repo.findById(parentId);
+    if (!parent) {
+      throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Parent not found' });
+    }
+    if (selfId === null) return;
+    if (parentId === selfId) {
+      throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'Category cannot be its own parent' });
+    }
+    let cursor: string | null = parent.parentId;
+    for (let hops = 0; cursor !== null && hops < 10; hops += 1) {
+      if (cursor === selfId) {
+        throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'Parent cycle detected' });
+      }
+      const next: Category | null = await this.repo.findById(cursor);
+      cursor = next ? next.parentId : null;
+    }
   }
 }
