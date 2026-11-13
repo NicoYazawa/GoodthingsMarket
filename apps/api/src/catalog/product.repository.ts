@@ -1,0 +1,73 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
+import type { ProductListQuery, ProductListItem, ProductPublic } from '@gm/shared';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { toProductListItem } from './mappers.js';
+
+@Injectable()
+export class ProductRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listBuyer(q: ProductListQuery): Promise<{ items: ProductListItem[]; total: number }> {
+    const where = this.buildWhere(q, false);
+    const orderBy =
+      q.sort === 'price_asc'
+        ? Prisma.sql`min_price ASC NULLS LAST`
+        : q.sort === 'price_desc'
+          ? Prisma.sql`min_price DESC NULLS LAST`
+          : Prisma.sql`p."createdAt" DESC`;
+    const offset = (q.page - 1) * q.limit;
+
+    const countRows = await this.prisma.$queryRaw<Array<{ total: number }>>`
+      SELECT COUNT(*)::int AS total FROM "Product" p WHERE ${where}`;
+    const total = countRows[0]?.total ?? 0;
+
+    const idRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT p.id FROM "Product" p
+      LEFT JOIN LATERAL (
+        SELECT MIN(s.price)::float AS min_price FROM "ProductSku" s WHERE s."productId" = p.id
+      ) mp ON true
+      WHERE ${where}
+      ORDER BY ${orderBy}
+      LIMIT ${q.limit} OFFSET ${offset}`;
+
+    const items = await this.loadItems(idRows.map((r) => r.id));
+    return { items, total };
+  }
+
+  async findBuyerDetail(id: string): Promise<ProductPublic | null> {
+    const p = await this.prisma.product.findFirst({
+      where: { id, status: 'ON_SALE' },
+      include: { images: true, skus: true },
+    });
+    return p ? { ...toProductListItem(p), status: p.status } : null;
+  }
+
+  private buildWhere(q: ProductListQuery, includeHidden: boolean): Prisma.Sql {
+    const parts: Prisma.Sql[] = [];
+    if (!includeHidden) parts.push(Prisma.sql`p."status" = 'ON_SALE'`);
+    if (q.search) {
+      const like = `%${q.search}%`;
+      parts.push(Prisma.sql`((p."nameI18n"->>'zh') ILIKE ${like} OR (p."nameI18n"->>'en') ILIKE ${like}
+        OR (p."descriptionI18n"->>'zh') ILIKE ${like} OR (p."descriptionI18n"->>'en') ILIKE ${like})`);
+    }
+    if (q.categoryId) parts.push(Prisma.sql`p."categoryId" = ${q.categoryId}`);
+    if (q.minPrice !== undefined) {
+      parts.push(Prisma.sql`EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p.id AND s.price >= ${q.minPrice})`);
+    }
+    if (q.maxPrice !== undefined) {
+      parts.push(Prisma.sql`EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p.id AND s.price <= ${q.maxPrice})`);
+    }
+    return parts.length > 0 ? Prisma.join(parts, ' AND ') : Prisma.sql`TRUE`;
+  }
+
+  private async loadItems(ids: string[]): Promise<ProductListItem[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      include: { images: true, skus: true },
+    });
+    const byId = new Map(rows.map((r) => [r.id, toProductListItem(r)]));
+    return ids.map((id) => byId.get(id)!).filter(Boolean);
+  }
+}
