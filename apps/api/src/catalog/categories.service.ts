@@ -34,6 +34,9 @@ export class CategoriesService {
     if (!(await this.repo.findById(id))) {
       throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Category not found' });
     }
+    if (input.parentId && !(await this.repo.findById(input.parentId))) {
+      throw new NotFoundException({ code: ErrorCodes.CATEGORY_NOT_FOUND, message: 'Parent not found' });
+    }
     return this.repo.update(id, input);
   }
 

@@ -69,6 +69,35 @@ describe('categories', () => {
     expect(ok.status).toBe(204);
   });
 
+  it('404 路径：缺失 id / 缺失 parentId / 空 PATCH', async () => {
+    const token = await adminToken();
+    const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+
+    const patchMissing = await auth(request(app.getHttpServer()).patch('/api/admin/categories/nope'))
+      .send({ nameI18n: { zh: 'x', en: 'x' } });
+    expect(patchMissing.status).toBe(404);
+    expect(patchMissing.body.code).toBe(ErrorCodes.CATEGORY_NOT_FOUND);
+
+    const delMissing = await auth(request(app.getHttpServer()).delete('/api/admin/categories/nope'));
+    expect(delMissing.status).toBe(404);
+
+    const badParent = await auth(request(app.getHttpServer()).post('/api/admin/categories'))
+      .send({ slug: 'orphan', nameI18n: { zh: 'x', en: 'x' }, parentId: 'nope' });
+    expect(badParent.status).toBe(404);
+    expect(badParent.body.code).toBe(ErrorCodes.CATEGORY_NOT_FOUND);
+
+    const created = await auth(request(app.getHttpServer()).post('/api/admin/categories'))
+      .send({ slug: 'base', nameI18n: { zh: 'x', en: 'x' } });
+    const patchBadParent = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${created.body.id}`))
+      .send({ parentId: 'nope' });
+    expect(patchBadParent.status).toBe(404);
+
+    const emptyPatch = await auth(request(app.getHttpServer()).patch(`/api/admin/categories/${created.body.id}`))
+      .send({});
+    expect(emptyPatch.status).toBe(400);
+    expect(emptyPatch.body.code).toBe(ErrorCodes.VALIDATION_FAILED);
+  });
+
   it('管理端点拒绝非 ADMIN 与游客', async () => {
     const res = await request(app.getHttpServer()).post('/api/admin/categories').send({ slug: 'x', nameI18n: { zh: 'x', en: 'x' } });
     expect(res.status).toBe(401);
