@@ -113,3 +113,101 @@ describe('products (buyer read)', () => {
     expect(missing.body.code).toBe(ErrorCodes.PRODUCT_NOT_FOUND);
   });
 });
+
+describe('products (admin write)', () => {
+  let app: INestApplication;
+  const prisma: PrismaClient = createTestPrisma();
+
+  beforeAll(async () => {
+    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = mod.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.use(cookieParser());
+    app.useGlobalPipes(new StandardSchemaValidationPipe({ exceptionFactory: validationExceptionFactory }));
+    app.useGlobalFilters(new ErrorEnvelopeFilter());
+    await app.init();
+  });
+  beforeEach(() => resetDb(prisma));
+  afterAll(async () => { await app.close(); await prisma.$disconnect(); });
+
+  async function adminToken(): Promise<string> {
+    const res = await request(app.getHttpServer()).post('/api/auth/sign-up').send({ email: 'ad@b.com', password: 'longenough1', name: 'Ad' });
+    await prisma.user.update({ where: { id: res.body.user.id }, data: { role: 'ADMIN' } });
+    return res.body.accessToken as string;
+  }
+  const auth = (r: request.Test, t: string) => r.set('Authorization', `Bearer ${t}`);
+
+  it('创建商品（嵌套图片/SKU）→ 201；DRAFT 对买家不可见', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    const res = await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1',
+      nameI18n: { zh: '羊毛围巾', en: 'Wool Scarf' },
+      descriptionI18n: { zh: '柔软', en: 'soft' },
+      images: [{ url: 'https://example.com/s.jpg', sort: 0 }],
+      skus: [{ specName: '灰色', price: 199, stock: 5, skuCode: 'SC-GRY' }],
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.skus[0].price).toBe(199);
+    // 创建默认 DRAFT → 买家详情 404（预检裁定）
+    const detail = await request(app.getHttpServer()).get(`/api/products/${res.body.id}`);
+    expect(detail.status).toBe(404);
+  });
+
+  it('上架校验：数据漂移（SKU 被清空）→ 400 INVALID_STATE；有有效 SKU → 200', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    const p = await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1', nameI18n: { zh: 'x', en: 'x' }, descriptionI18n: { zh: 'x', en: 'x' },
+      skus: [{ specName: 'a', price: 10, stock: 1, skuCode: 'Z-1' }],
+    });
+    // 预检裁定：API 强制正价 + ≥1 SKU，INVALID_STATE 防御路径用直删 SKU 模拟数据漂移
+    await prisma.productSku.deleteMany({ where: { productId: p.body.id } });
+    const bad = await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/on-sale`), token);
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe(ErrorCodes.INVALID_STATE);
+
+    await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/skus`), token)
+      .send({ specName: 'a', price: 10, stock: 1, skuCode: 'Z-1' });
+    const ok = await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/on-sale`), token);
+    expect(ok.status).toBe(200);
+    expect(ok.body.status).toBe('ON_SALE');
+  });
+
+  it('SKU 管理：增/改/删，删最后一个 → 409 LAST_SKU', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    const p = await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1', nameI18n: { zh: 'x', en: 'x' }, descriptionI18n: { zh: 'x', en: 'x' },
+      skus: [{ specName: 'a', price: 10, stock: 1, skuCode: 'A-1' }],
+    });
+    const added = await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/skus`), token)
+      .send({ specName: 'b', price: 20, stock: 2, skuCode: 'B-1' });
+    expect(added.status).toBe(201);
+
+    const patched = await auth(request(app.getHttpServer()).patch(`/api/admin/products/${p.body.id}/skus/${added.body.id}`), token)
+      .send({ stock: 9 });
+    expect(patched.status).toBe(200);
+    expect(patched.body.stock).toBe(9);
+
+    await auth(request(app.getHttpServer()).delete(`/api/admin/products/${p.body.id}/skus/${added.body.id}`), token);
+    const last = await auth(request(app.getHttpServer()).delete(`/api/admin/products/${p.body.id}/skus/${p.body.skus[0].id}`), token);
+    expect(last.status).toBe(409);
+    expect(last.body.code).toBe(ErrorCodes.LAST_SKU);
+  });
+
+  it('管理端列表：可见全状态并可按 status 过滤', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1', nameI18n: { zh: 'd1', en: 'd1' }, descriptionI18n: { zh: 'x', en: 'x' },
+      skus: [{ specName: 'a', price: 1, stock: 1, skuCode: 'D-1' }],
+    });
+    const all = await auth(request(app.getHttpServer()).get('/api/admin/products'), token);
+    expect(all.body.total).toBe(1);
+    const drafts = await auth(request(app.getHttpServer()).get('/api/admin/products?status=DRAFT'), token);
+    expect(drafts.body.total).toBe(1);
+    const live = await auth(request(app.getHttpServer()).get('/api/admin/products?status=ON_SALE'), token);
+    expect(live.body.total).toBe(0);
+  });
+});

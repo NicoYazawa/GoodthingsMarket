@@ -1,15 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
-import type { ProductListQuery, ProductListItem, ProductPublic } from '@gm/shared';
+import type { AdminListQuery, ProductListQuery, ProductListItem, ProductPublic } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toProductListItem } from './mappers.js';
+
+type ListQuery = ProductListQuery & { status?: string };
 
 @Injectable()
 export class ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async listBuyer(q: ProductListQuery): Promise<{ items: ProductListItem[]; total: number }> {
-    const where = this.buildWhere(q, false);
+    return this.list(q, false);
+  }
+
+  async listAdmin(q: AdminListQuery): Promise<{ items: ProductListItem[]; total: number }> {
+    return this.list(q, true);
+  }
+
+  private async list(q: ListQuery, includeHidden: boolean): Promise<{ items: ProductListItem[]; total: number }> {
+    const where = this.buildWhere(q, includeHidden);
     const orderBy =
       q.sort === 'price_asc'
         ? Prisma.sql`min_price ASC NULLS LAST`
@@ -43,9 +53,10 @@ export class ProductRepository {
     return p ? { ...toProductListItem(p), status: p.status } : null;
   }
 
-  private buildWhere(q: ProductListQuery, includeHidden: boolean): Prisma.Sql {
+  private buildWhere(q: ListQuery, includeHidden: boolean): Prisma.Sql {
     const parts: Prisma.Sql[] = [];
     if (!includeHidden) parts.push(Prisma.sql`p."status" = 'ON_SALE'`);
+    if (includeHidden && q.status) parts.push(Prisma.sql`p."status" = ${q.status}`);
     if (q.search) {
       // 字面匹配：转义 LIKE 元字符，否则用户输入的 % / _ 会被当通配符
       const like = `%${q.search.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
