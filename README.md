@@ -38,6 +38,22 @@
 
 错误统一信封：`{ code, message, details? }`（code 见 `@gm/shared` 的 `ErrorCodes`）。
 
+## 目录 API（里程碑 2）
+
+| 方法 | 路径 | 说明 | 成功响应 |
+| --- | --- | --- | --- |
+| GET | /api/categories | 分类树（游客可读） | 200 `CategoryNode[]` |
+| GET | /api/products | 商品列表：page/limit/search/categoryId/minPrice/maxPrice/sort | 200 `{ items, total, page, limit }` |
+| GET | /api/products/:id | 商品详情（仅 ON_SALE） | 200 `ProductPublic` |
+| POST | /api/admin/categories | 新建分类（ADMIN） | 201 |
+| PATCH/DELETE | /api/admin/categories/:id | 改/删分类（删空分类） | 200/204 |
+| POST/PATCH | /api/admin/products | 新建/更新商品（嵌套图片与 SKU） | 201/200 |
+| POST | /api/admin/products/:id/{on-sale,off-sale} | 上下架 | 200 |
+| POST/PATCH/DELETE | /api/admin/products/:id/skus[/:skuId] | SKU 增改删 | 201/200/204 |
+| GET | /api/admin/products | 全状态列表（status 过滤） | 200 同列表形状 |
+
+> 价格筛选语义：`minPrice/maxPrice` = 「存在 SKU 价格落在区间内」。搜索为字面匹配（LIKE 元字符已转义）。
+
 ## 测试
 
 - `pnpm test`（turbo 跑 shared + api 全部用例）
