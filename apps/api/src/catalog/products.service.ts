@@ -7,6 +7,13 @@ import { toProductListItem, toSkuPublic } from './mappers.js';
 
 type ProductWithRefs = Product & { images: ProductImage[]; skus: ProductSku[] };
 
+function assertSellable(skus: ProductSku[]): void {
+  const valid = skus.length > 0 && skus.every((s) => Number(s.price) > 0);
+  if (!valid) {
+    throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'SKU required with positive price' });
+  }
+}
+
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,6 +42,15 @@ export class ProductsService {
         await tx.productSku.deleteMany({ where: { productId: id } });
         await tx.productSku.createMany({ data: input.skus.map((s) => ({ ...s, productId: id })) });
       }
+      if (input.images) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        await tx.productImage.createMany({ data: input.images.map((i) => ({ ...i, productId: id })) });
+      }
+      // 不变量与路径无关：任何把状态推到 ON_SALE 的写入都必须过有效 SKU 校验
+      if (input.status === 'ON_SALE') {
+        const skus = await tx.productSku.findMany({ where: { productId: id } });
+        assertSellable(skus);
+      }
       return tx.product.update({
         where: { id },
         data: {
@@ -51,12 +67,7 @@ export class ProductsService {
 
   async setStatus(id: string, status: 'ON_SALE' | 'OFF_SALE'): Promise<ProductPublic> {
     const p = await this.requireProduct(id);
-    if (status === 'ON_SALE') {
-      const valid = p.skus.length > 0 && p.skus.every((s) => Number(s.price) > 0);
-      if (!valid) {
-        throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'SKU required with positive price' });
-      }
-    }
+    if (status === 'ON_SALE') assertSellable(p.skus);
     const updated = await this.prisma.product.update({ where: { id }, data: { status }, include: { images: true, skus: true } });
     return this.toPublic(updated);
   }

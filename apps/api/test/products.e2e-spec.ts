@@ -196,6 +196,31 @@ describe('products (admin write)', () => {
     expect(last.body.code).toBe(ErrorCodes.LAST_SKU);
   });
 
+  it('PATCH 置 ON_SALE 同样受校验；images 事务替换', async () => {
+    const token = await adminToken();
+    await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
+    const p = await auth(request(app.getHttpServer()).post('/api/admin/products'), token).send({
+      categoryId: 'c1', nameI18n: { zh: 'x', en: 'x' }, descriptionI18n: { zh: 'x', en: 'x' },
+      images: [{ url: 'https://example.com/old.jpg', sort: 0 }],
+      skus: [{ specName: 'a', price: 10, stock: 1, skuCode: 'A-1' }],
+    });
+    // 数据漂移后 PATCH status=ON_SALE 也必须 400（不变量与路径无关）
+    await prisma.productSku.deleteMany({ where: { productId: p.body.id } });
+    const bypass = await auth(request(app.getHttpServer()).patch(`/api/admin/products/${p.body.id}`), token)
+      .send({ status: 'ON_SALE' });
+    expect(bypass.status).toBe(400);
+    expect(bypass.body.code).toBe(ErrorCodes.INVALID_STATE);
+
+    // images 替换生效（不再静默丢弃）
+    await auth(request(app.getHttpServer()).post(`/api/admin/products/${p.body.id}/skus`), token)
+      .send({ specName: 'a', price: 10, stock: 1, skuCode: 'A-1' });
+    const replaced = await auth(request(app.getHttpServer()).patch(`/api/admin/products/${p.body.id}`), token)
+      .send({ images: [{ url: 'https://example.com/new.jpg', sort: 0 }] });
+    expect(replaced.status).toBe(200);
+    expect(replaced.body.images).toHaveLength(1);
+    expect(replaced.body.images[0].url).toBe('https://example.com/new.jpg');
+  });
+
   it('管理端列表：可见全状态并可按 status 过滤', async () => {
     const token = await adminToken();
     await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
