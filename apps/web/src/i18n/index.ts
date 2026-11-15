@@ -3,20 +3,35 @@ import { initReactI18next } from 'react-i18next';
 import { zhCN } from './zh-CN.js';
 import { enUS } from './en-US.js';
 
-const saved = localStorage.getItem('gm_lang');
+export type Lang = 'zh-CN' | 'en-US';
+const LANGS: readonly Lang[] = ['zh-CN', 'en-US'];
+
+/** 读持久化语言偏好：存储不可用（隐私模式等）或脏值一律回 null。 */
+export function readSavedLang(): Lang | null {
+  try {
+    const saved = localStorage.getItem('gm_lang');
+    return saved !== null && (LANGS as readonly string[]).includes(saved) ? (saved as Lang) : null;
+  } catch {
+    return null;
+  }
+}
 
 void i18n.use(initReactI18next).init({
   resources: {
     'zh-CN': { translation: zhCN },
     'en-US': { translation: enUS },
   },
-  lng: saved ?? 'zh-CN',
+  lng: readSavedLang() ?? 'zh-CN',
   fallbackLng: 'zh-CN',
   interpolation: { escapeValue: false },
 });
 
-export function switchLanguage(lang: 'zh-CN' | 'en-US'): void {
-  localStorage.setItem('gm_lang', lang);
+export function switchLanguage(lang: Lang): void {
+  try {
+    localStorage.setItem('gm_lang', lang);
+  } catch {
+    // 存储不可用时仅切换当前会话语言
+  }
   void i18n.changeLanguage(lang);
 }
 

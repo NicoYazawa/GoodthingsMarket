@@ -58,7 +58,8 @@ export async function tryRefresh(): Promise<boolean> {
   try {
     const res = await fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
     if (!res.ok) return false;
-    const body = (await res.json()) as { accessToken: string };
+    const body = (await res.json()) as { accessToken?: unknown };
+    if (typeof body.accessToken !== 'string') return false; // 畸形体不当作刷新成功
     setAccessToken(body.accessToken);
     return true;
   } catch {

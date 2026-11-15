@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, apiFetchAuthed, setAccessToken } from '../src/api/client.js';
+import { ApiError, apiFetch, apiFetchAuthed, setAccessToken, tryRefresh } from '../src/api/client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -40,6 +40,17 @@ describe('apiFetch', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse('oops', 500));
     const err2 = (await apiFetch('/x').catch((e: unknown) => e)) as ApiError;
     expect(err2.code).toBe('INTERNAL_ERROR');
+  });
+
+  it('tryRefresh：畸形响应体不写 token 且返回 false', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse({ nope: 1 }));
+    expect(await tryRefresh()).toBe(false);
+    expect(
+      await (async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse({ accessToken: 'fresh' }));
+        return tryRefresh();
+      })(),
+    ).toBe(true);
   });
 
   it('apiFetchAuthed：401 → refresh → 重试一次成功', async () => {
