@@ -41,7 +41,6 @@ export const zhCN = {
     empty: '没有找到符合条件的商品', emptyDesc: '试试调整筛选条件或搜索词',
   },
   pdp: {
-    breadcrumb: '面包屑', home: '首页',
     color: '颜色', size: '尺寸', specName: '规格', unselected: '请选择',
     qty: '数量', addToCart: '加入购物车', added: '已加入购物车',
     inStock: '有货', stockUnit: '现货 {{count}} 件', lowStock: '仅剩 {{count}} 件', oot: '补货中',

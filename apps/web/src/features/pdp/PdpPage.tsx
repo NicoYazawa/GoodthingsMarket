@@ -61,10 +61,12 @@ export function PdpPage() {
 
   async function addToCart() {
     if (!selectedSku) return;
-    if (status !== 'authed') {
+    if (status === 'guest') {
       navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
       return;
     }
+    if (status !== 'authed') return; // 启动续期中：按钮已 disabled，不误判为游客
+
     try {
       await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
       toast.show(t('pdp.added'));
@@ -95,7 +97,7 @@ export function PdpPage() {
       </nav>
 
       <div className="grid gap-10 md:grid-cols-2">
-        <ImageGallery images={data.images} alt={name} />
+        <ImageGallery key={id} images={data.images} alt={name} />
 
         <div>
           <h1 className="text-3xl font-extrabold text-ink">{name}</h1>
@@ -106,7 +108,7 @@ export function PdpPage() {
           <p className="mt-4 text-sm leading-relaxed text-ink-2">{description}</p>
 
           <div className="mt-6">
-            <SkuSelector skus={data.skus} value={skuId} onChange={setSkuId} />
+            <SkuSelector key={id} skus={data.skus} value={skuId} onChange={setSkuId} />
           </div>
 
           {stockLine && <p className={`mt-4 text-sm font-medium ${stockLine.className}`}>{stockLine.text}</p>}
@@ -118,7 +120,7 @@ export function PdpPage() {
             </div>
             <Button
               className="mt-5 flex-1"
-              disabled={!selectedSku || selectedSku.stock === 0}
+              disabled={!selectedSku || selectedSku.stock === 0 || status === 'loading'}
               onClick={() => void addToCart()}
             >
               {selectedSku?.stock === 0 ? t('pdp.oot') : t('pdp.addToCart')}

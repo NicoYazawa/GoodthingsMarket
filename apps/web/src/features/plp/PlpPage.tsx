@@ -54,14 +54,16 @@ export function PlpPage() {
   const maxPrice = parsePrice(params.get('maxPrice'));
 
   const categories = useCategories();
+  // URL 里手写的非法价格区间（min>max）不进请求，避免后端 400 反复重试
+  const priceRangeValid = minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice;
   const query: ProductListQuery = {
     page,
     limit: LIMIT,
     sort,
     search: q === '' ? undefined : q,
     categoryId: categoryId ?? undefined,
-    minPrice,
-    maxPrice,
+    minPrice: priceRangeValid ? minPrice : undefined,
+    maxPrice: priceRangeValid ? maxPrice : undefined,
   };
   const products = useProducts(query);
 
@@ -159,21 +161,26 @@ export function PlpPage() {
                   description={t('plp.loadFailed')}
                   action={<Button onClick={() => void products.refetch()}>{t('common.retry')}</Button>}
                 />
-              ) : products.data && products.data.items.length > 0 ? (
-                <>
-                  <div className="grid grid-cols-2 gap-5 md:grid-cols-3">
-                    {products.data.items.map((product) => (
-                      <ProductCard key={product.id} product={product} />
-                    ))}
-                  </div>
-                  <Pagination
-                    page={page}
-                    totalPages={Math.ceil(total / LIMIT)}
-                    onChange={(nextPage) => updateParams({ page: String(nextPage) })}
-                  />
-                </>
               ) : (
-                <EmptyState title={t('plp.empty')} description={t('plp.emptyDesc')} />
+                <div className="space-y-6">
+                  {products.data && products.data.items.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-5 md:grid-cols-3">
+                      {products.data.items.map((product) => (
+                        <ProductCard key={product.id} product={product} />
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyState title={t('plp.empty')} description={t('plp.emptyDesc')} />
+                  )}
+                  {/* 分页独立于结果渲染：URL 里越界 page（如 ?page=999）仍可通过分页返回 */}
+                  {total > 0 && (
+                    <Pagination
+                      page={page}
+                      totalPages={Math.ceil(total / LIMIT)}
+                      onChange={(nextPage) => updateParams({ page: String(nextPage) })}
+                    />
+                  )}
+                </div>
               )}
             </div>
           )}

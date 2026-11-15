@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCategories, useProducts } from '../../api/catalog.js';
 import { ProductCard } from '../../components/catalog/ProductCard.js';
@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/Toast.js';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const toast = useToast();
   const lang = i18n.language === 'zh-CN' ? 'zh' : 'en';
   const categories = useCategories();
@@ -22,9 +23,9 @@ export function HomePage() {
           <p className="mb-3 text-xs font-semibold tracking-[0.18em] text-brand">{t('home.heroKicker')}</p>
           <h1 className="text-4xl font-extrabold text-brand-deep">{t('home.heroTitle')}</h1>
           <p className="mt-4 text-sm text-ink-2">{t('home.heroSub')}</p>
-          <Link to="/products" className="mt-6 inline-block">
-            <Button>{t('home.heroCta')}</Button>
-          </Link>
+          <Button className="mt-6" onClick={() => navigate('/products')}>
+            {t('home.heroCta')}
+          </Button>
         </div>
         <div
           aria-hidden
@@ -77,8 +78,7 @@ export function HomePage() {
           </div>
           <Link to="/products" className="text-sm font-medium text-brand hover:underline">
             {t('home.viewAll')} →
-          </Link>
-        </div>
+          </Link>        </div>
         {hot.isPending ? (
           <div className="flex justify-center py-16">
             <Spinner />

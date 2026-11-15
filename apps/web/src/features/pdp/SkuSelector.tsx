@@ -34,17 +34,15 @@ export function SkuSelector({ skus, value, onChange }: SkuSelectorProps) {
   const dimensions = useMemo(() => buildDimensions(skus), [skus]);
   const [selection, setSelection] = useState<(string | null)[]>(() => dimensions.map(() => null));
 
-  // 外部 value 变化（父级重置/回填）→ 反向同步选择
+  // 外部 value 回填（父级恢复选择）→ 同步；value 为 null 可能是用户在组件内取消某个维度，
+  // 此时不能清空其他已选维度（产品切换由父级以 key 重挂载处理）。
   useEffect(() => {
-    if (value === null) {
-      setSelection((prev) => (prev.every((item) => item === null) ? prev : dimensions.map(() => null)));
-      return;
-    }
+    if (value === null) return;
     const sku = skus.find((item) => item.id === value);
     if (!sku) return;
     const parts = sku.specName.split('/');
     setSelection((prev) => (prev.every((item, index) => item === parts[index]) ? prev : parts));
-  }, [value, skus, dimensions]);
+  }, [value, skus]);
 
   function pick(dimensionIndex: number, dimensionValue: string) {
     const next = selection.map((current, index) =>
@@ -80,7 +78,7 @@ export function SkuSelector({ skus, value, onChange }: SkuSelectorProps) {
             {dimensionLabel(dimensionIndex)}：
             <span className="font-normal text-ink-2">{selection[dimensionIndex] ?? t('pdp.unselected')}</span>
           </div>
-          <div role="group" aria-label={dimensionLabel(dimensionIndex)} className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label={dimensionLabel(dimensionIndex)} className="flex flex-wrap gap-2">
             {values.map((dimensionValue) => {
               const checked = selection[dimensionIndex] === dimensionValue;
               const available = isAvailable(dimensionIndex, dimensionValue);

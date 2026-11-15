@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdpPage } from '../src/features/pdp/PdpPage.js';
@@ -34,7 +34,7 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-/** 按 URL 片段路由 fetch；未匹配返回 204。默认游客（refresh 401）。 */
+/** 按 URL 片段路由 fetch；未匹配返回 401（游客 boot）。 */
 function mockFetch(handlers: Record<string, () => Response> = {}) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input);
@@ -50,6 +50,16 @@ function StatusProbe() {
   return <span data-testid="auth-status">{status}</span>;
 }
 
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <span data-testid="location">
+      {location.pathname}
+      {location.search}
+    </span>
+  );
+}
+
 function renderPdp() {
   return render(
     <MemoryRouter initialEntries={['/products/p1']}>
@@ -61,6 +71,7 @@ function renderPdp() {
               <Route path="/login" element={<div>LOGIN ROUTE</div>} />
             </Routes>
             <StatusProbe />
+            <LocationProbe />
           </ToastProvider>
         </AuthProvider>
       </QueryClientProvider>
@@ -68,30 +79,53 @@ function renderPdp() {
   );
 }
 
-async function selectFirstSku() {
+async function selectSku(color: string, size: string) {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('radio', { name: '奶油白' }));
-  await user.click(screen.getByRole('radio', { name: '1.8m' }));
+  await user.click(screen.getByRole('radio', { name: color }));
+  await user.click(screen.getByRole('radio', { name: size }));
   return user;
 }
 
 beforeEach(() => vi.restoreAllMocks());
 
 describe('PdpPage', () => {
-  it('渲染标题与价格；选完 SKU 出现库存；游客加购跳登录', async () => {
+  it('渲染标题与最低价；选完 SKU 显示选中价与库存；游客加购跳登录并带 redirect', async () => {
     mockFetch();
     renderPdp();
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1, name: '云感四件套' })).toBeInTheDocument(),
     );
-    // 未选 SKU 前展示最低价
+    // 未选 SKU 前展示最低价（Ruling：原型与计划测试均要求价格先可见）
     expect(screen.getByText('399.00')).toBeInTheDocument();
 
-    const user = await selectFirstSku();
+    const user = await selectSku('奶油白', '1.8m');
     expect(await screen.findByText(/现货 48 件/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /加入购物车/ }));
     expect(await screen.findByText('LOGIN ROUTE')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/login?redirect=%2Fproducts%2Fp1');
+  });
+
+  it('库存三态：无货「补货中」、低库存「仅剩 N 件」、选中价随 SKU 变化', async () => {
+    mockFetch();
+    renderPdp();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: '云感四件套' })).toBeInTheDocument(),
+    );
+    const user = userEvent.setup();
+
+    // 雾霾蓝 + 1.8m：stock=3 → 仅剩 3 件
+    await user.click(screen.getByRole('radio', { name: '雾霾蓝' }));
+    await user.click(screen.getByRole('radio', { name: '1.8m' }));
+    expect(await screen.findByText('仅剩 3 件')).toBeInTheDocument();
+    expect(screen.getByText('399.00')).toBeInTheDocument();
+
+    // 奶油白 + 2.0m：stock=0 → 补货中，加购按钮 disabled，价格切到 459
+    await user.click(screen.getByRole('radio', { name: '奶油白' }));
+    await user.click(screen.getByRole('radio', { name: '2.0m' }));
+    expect(await screen.findByText('459.00')).toBeInTheDocument();
+    expect(screen.queryByText(/现货 48 件/)).toBeNull();
+    expect(screen.getByRole('button', { name: '补货中' })).toBeDisabled();
   });
 
   it('登录用户加购：POST /api/cart/items 并 toast 提示', async () => {
@@ -99,11 +133,8 @@ describe('PdpPage', () => {
     const fetchMock = mockFetch({
       '/auth/refresh': () => json({ accessToken: 't1', expiresIn: 900 }),
       '/auth/me': () => json(USER),
-      '/api/cart/items': () => {
-        return json({ items: [], totalAmount: 0 }, 201);
-      },
+      '/api/cart/items': () => json({ items: [], totalAmount: 0 }, 201),
     });
-    // 记录加购请求体
     const original = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (input, init) => {
       if (String(input).includes('/api/cart/items') && init?.body) {
@@ -118,7 +149,7 @@ describe('PdpPage', () => {
     );
     await waitFor(() => expect(screen.getByTestId('auth-status').textContent).toBe('authed'));
 
-    const user = await selectFirstSku();
+    const user = await selectSku('奶油白', '1.8m');
     await user.click(screen.getByRole('button', { name: /加入购物车/ }));
 
     await waitFor(() => expect(screen.getByText('已加入购物车')).toBeInTheDocument());

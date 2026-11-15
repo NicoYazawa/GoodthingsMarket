@@ -7,7 +7,9 @@ export function ImageGallery({ images, alt }: { images: ProductListItem['images'
   const { t } = useTranslation();
   const sorted = [...images].sort((a, b) => a.sort - b.sort);
   const [active, setActive] = useState(0);
-  const current = sorted[active];
+  // 图片集变化（商品切换/缓存命中）时钳制索引，避免越界退化为占位图
+  const safeIndex = Math.min(active, Math.max(0, sorted.length - 1));
+  const current = sorted[safeIndex];
 
   return (
     <div className="flex gap-3">
@@ -18,10 +20,10 @@ export function ImageGallery({ images, alt }: { images: ProductListItem['images'
               key={image.id}
               type="button"
               aria-label={t('pdp.thumbnail', { index: index + 1 })}
-              aria-pressed={index === active}
+              aria-pressed={index === safeIndex}
               onClick={() => setActive(index)}
               className={`h-[84px] w-[68px] overflow-hidden rounded-card border-2 bg-card ${
-                index === active ? 'border-brand' : 'border-transparent'
+                index === safeIndex ? 'border-brand' : 'border-transparent'
               }`}
             >
               <img src={image.url} alt="" loading="lazy" className="h-full w-full object-cover" />

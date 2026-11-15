@@ -41,7 +41,6 @@ export const enUS = {
     empty: 'No products match your filters', emptyDesc: 'Try changing the filters or search terms',
   },
   pdp: {
-    breadcrumb: 'Breadcrumb', home: 'Home',
     color: 'Color', size: 'Size', specName: 'Spec', unselected: 'Select',
     qty: 'Quantity', addToCart: 'Add to Cart', added: 'Added to cart',
     inStock: 'In stock', stockUnit: '{{count}} in stock', lowStock: 'Only {{count}} left', oot: 'Restocking',
