@@ -1,1 +1,12 @@
 @import 'tailwindcss';
+@import './tokens.css';
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; }
+.num { font-variant-numeric: tabular-nums; }

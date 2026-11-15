@@ -1,0 +1,57 @@
+:root {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --brand: #1e4d3b;
+  --brand-deep: #16382b;
+  --brand-soft: #eaf0ec;
+  --accent: #e08a2e;
+  --accent-strong: #a85c10;
+  --accent-soft: #fbf0e0;
+  --ink: #1c1c1c;
+  --ink-2: #6b6b6b;
+  --ink-3: #9a9a9a;
+  --line: #e8e4de;
+  --line-soft: #f1ede7;
+  --success: #2f9e44;
+  --danger: #d64545;
+  --blue: #2f6fbf;
+  --blue-soft: #eaf1fa;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(28, 28, 28, 0.05), 0 1px 3px rgba(28, 28, 28, 0.06);
+  --shadow-md: 0 6px 20px rgba(28, 28, 28, 0.1);
+  --shadow-lg: 0 16px 48px rgba(28, 28, 28, 0.16);
+
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body: 'Inter', 'Noto Sans SC', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  --container: 1240px;
+  --topbar-h: 72px;
+}
+
+@theme {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --radius-card: var(--r-md);
+  --radius-box: var(--r-lg);
+  --radius-pill: var(--r-pill);
+}
