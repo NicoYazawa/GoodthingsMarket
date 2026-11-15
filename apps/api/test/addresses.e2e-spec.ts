@@ -59,14 +59,36 @@ describe('addresses', () => {
     expect((await auth(request(app.getHttpServer()).get('/api/addresses'), token)).body).toHaveLength(1);
   });
 
-  it('他人地址 404；空 PATCH 400', async () => {
+  it('他人地址 404 ADDRESS_NOT_FOUND；空 PATCH 400', async () => {
     const t1 = await userToken('a@b.com');
     const t2 = await userToken('b@b.com');
     const created = await auth(request(app.getHttpServer()).post('/api/addresses'), t1).send(addr);
-    expect((await auth(request(app.getHttpServer()).patch(`/api/addresses/${created.body.id}`), t2).send({ phone: '13900139000' })).status).toBe(404);
+    const foreignPatch = await auth(request(app.getHttpServer()).patch(`/api/addresses/${created.body.id}`), t2).send({ phone: '13900139000' });
+    expect(foreignPatch.status).toBe(404);
+    expect(foreignPatch.body.code).toBe(ErrorCodes.ADDRESS_NOT_FOUND);
     expect((await auth(request(app.getHttpServer()).delete(`/api/addresses/${created.body.id}`), t2)).status).toBe(404);
     const empty = await auth(request(app.getHttpServer()).patch(`/api/addresses/${created.body.id}`), t1).send({});
     expect(empty.status).toBe(400);
     expect(empty.body.code).toBe(ErrorCodes.VALIDATION_FAILED);
+  });
+
+  it('update 置默认清旧默认；删除当前默认后不自动补默认', async () => {
+    const token = await userToken('a@b.com');
+    const first = await auth(request(app.getHttpServer()).post('/api/addresses'), token).send({ ...addr, receiverName: '甲', isDefault: true });
+    const second = await auth(request(app.getHttpServer()).post('/api/addresses'), token).send({ ...addr, receiverName: '乙', isDefault: false });
+
+    // PATCH 置默认 → 旧默认被清除，仅一条默认
+    const patched = await auth(request(app.getHttpServer()).patch(`/api/addresses/${second.body.id}`), token).send({ isDefault: true });
+    expect(patched.status).toBe(200);
+    expect(patched.body.isDefault).toBe(true);
+    let list = await auth(request(app.getHttpServer()).get('/api/addresses'), token);
+    expect(list.body.filter((a: { isDefault: boolean }) => a.isDefault).map((a: { id: string }) => a.id)).toEqual([second.body.id]);
+
+    // 删除当前默认 → 不自动补默认
+    expect((await auth(request(app.getHttpServer()).delete(`/api/addresses/${second.body.id}`), token)).status).toBe(204);
+    list = await auth(request(app.getHttpServer()).get('/api/addresses'), token);
+    expect(list.body.filter((a: { isDefault: boolean }) => a.isDefault)).toHaveLength(0);
+    // 且 isDefault 置顶排序：first 现在是唯一一条，仍在首位（显式断言排序）
+    expect(list.body[0].id).toBe(first.body.id);
   });
 });
