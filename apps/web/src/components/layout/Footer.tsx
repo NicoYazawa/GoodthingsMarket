@@ -22,10 +22,8 @@ export function Footer() {
             <h4 className="mb-3 text-sm font-semibold">{t(`footer.${col.title}`)}</h4>
             <ul className="space-y-2 text-sm text-white/70">
               {col.links.map((key) => (
-                <li key={key}>
-                  <a href="#" className="hover:text-white">
-                    {t(`footer.${key}`)}
-                  </a>
+                <li key={key} className="text-white/70">
+                  {t(`footer.${key}`)}
                 </li>
               ))}
             </ul>

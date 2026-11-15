@@ -52,11 +52,16 @@ export function Header() {
           {i18n.language === 'zh-CN' ? 'EN' : '中'}
         </button>
         {status === 'authed' && user ? (
-          <div className="relative flex items-center">
+          <div
+            className="relative flex items-center"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setMenuOpen(false);
+            }}
+          >
             <button
               type="button"
-              aria-haspopup="menu"
               aria-expanded={menuOpen}
+              aria-controls="header-user-menu"
               onClick={() => setMenuOpen((open) => !open)}
               className="text-sm font-medium text-ink-2 hover:text-ink"
             >
@@ -64,12 +69,11 @@ export function Header() {
             </button>
             {menuOpen && (
               <div
-                role="menu"
+                id="header-user-menu"
                 className="absolute top-full right-0 mt-2 w-32 rounded-card border border-line bg-card py-1 shadow-[var(--shadow-md)]"
               >
                 <button
                   type="button"
-                  role="menuitem"
                   className="w-full px-4 py-2 text-left text-sm text-ink-2 hover:bg-line-soft hover:text-ink"
                   onClick={() => {
                     setMenuOpen(false);

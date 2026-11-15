@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LoginInput, RegisterInput, UserPublic } from '@gm/shared';
 import { apiFetch, setAccessToken, tryRefresh } from '../api/client.js';
-import { signIn as signInRequest, signUp as signUpRequest } from '../api/auth.js';
+import { signIn as signInRequest, signOutReq, signUp as signUpRequest } from '../api/auth.js';
 import { AuthContext, type AuthStatus } from './useAuth.js';
 
 /**
@@ -22,7 +22,7 @@ function bootSession(): Promise<UserPublic | null> {
       try {
         return await apiFetch<UserPublic>('/auth/me');
       } catch {
-        setAccessToken(null);
+        // 续期成功但 /me 失败：不在这里清 token（可能已有并发的登录动作写入新 token）
         return null;
       }
     })().finally(() => {
@@ -35,12 +35,15 @@ function bootSession(): Promise<UserPublic | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<UserPublic | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
+  // 登录/登出会推进 epoch；启动恢复的结果只在 epoch 未变化时落地，防慢 refresh 覆盖新会话
+  const epochRef = useRef(0);
 
   // 启动静默续期：gm_rt cookie → access token → /me（token 只存内存）
   useEffect(() => {
     let cancelled = false;
+    const epoch = epochRef.current;
     void bootSession().then((booted) => {
-      if (cancelled) return; // StrictMode 下首次挂载已卸载，丢弃结果即可（promise 仍被复用）
+      if (cancelled || epoch !== epochRef.current) return;
       setUserState(booted);
       setStatus(booted ? 'authed' : 'guest');
     });
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUser = useCallback((next: UserPublic) => {
+    epochRef.current += 1;
     setUserState(next);
     setStatus('authed');
   }, []);
@@ -70,7 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return authed;
       },
       async signOut() {
-        await apiFetch('/auth/sign-out', { method: 'POST' }).catch(() => undefined);
+        epochRef.current += 1;
+        await signOutReq().catch(() => undefined);
         setAccessToken(null);
         setUserState(null);
         setStatus('guest');

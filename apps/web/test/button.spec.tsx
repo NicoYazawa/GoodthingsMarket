@@ -7,9 +7,11 @@ describe('Button', () => {
     const { unmount } = render(<Button>Buy</Button>);
     expect(screen.getByRole('button')).toBeEnabled();
     unmount();
-    // loading 时 children 被 Spinner 替换，按角色取唯一按钮
+    // loading 时按钮显示 Spinner 但保留可访问名（防止提交按钮中途失去名称）
     render(<Button loading>Buy</Button>);
     expect(screen.getByRole('button')).toBeDisabled();
+    expect(screen.getByRole('button')).toHaveAccessibleName(/buy/i);
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
   });
 
   it('调用方 className 追加而非覆盖组件样式类', () => {
