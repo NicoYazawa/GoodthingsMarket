@@ -40,6 +40,18 @@ export const zhCN = {
     loadFailed: '商品加载失败，请稍后重试',
     empty: '没有找到符合条件的商品', emptyDesc: '试试调整筛选条件或搜索词',
   },
+  pdp: {
+    breadcrumb: '面包屑', home: '首页',
+    color: '颜色', size: '尺寸', specName: '规格', unselected: '请选择',
+    qty: '数量', addToCart: '加入购物车', added: '已加入购物车',
+    inStock: '有货', stockUnit: '现货 {{count}} 件', lowStock: '仅剩 {{count}} 件', oot: '补货中',
+    shipFree: '包邮', ship48: '48 小时发货', return7: '7 天无理由',
+    tablist: '商品信息', tabDesc: '商品详情', tabSpec: '规格参数', tabReviews: '用户评价',
+    reviewsPlaceholder: '评价功能开发中',
+    price: '价格', stock: '库存', skuCode: '编码',
+    thumbnail: '缩略图 {{index}}',
+    loadFailed: '商品加载失败，请稍后重试',
+  },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
     guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',

@@ -40,6 +40,18 @@ export const enUS = {
     loadFailed: 'Failed to load products, please retry',
     empty: 'No products match your filters', emptyDesc: 'Try changing the filters or search terms',
   },
+  pdp: {
+    breadcrumb: 'Breadcrumb', home: 'Home',
+    color: 'Color', size: 'Size', specName: 'Spec', unselected: 'Select',
+    qty: 'Quantity', addToCart: 'Add to Cart', added: 'Added to cart',
+    inStock: 'In stock', stockUnit: '{{count}} in stock', lowStock: 'Only {{count}} left', oot: 'Restocking',
+    shipFree: 'Free shipping', ship48: 'Ships in 48h', return7: '7-day returns',
+    tablist: 'Product information', tabDesc: 'Details', tabSpec: 'Specifications', tabReviews: 'Reviews',
+    reviewsPlaceholder: 'Reviews are coming soon',
+    price: 'Price', stock: 'Stock', skuCode: 'SKU code',
+    thumbnail: 'Thumbnail {{index}}',
+    loadFailed: 'Failed to load product, please retry',
+  },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
     guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',

@@ -1,8 +1,139 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useProduct } from '../../api/catalog.js';
+import { ApiError, apiFetchAuthed } from '../../api/client.js';
+import { useAuth } from '../../auth/useAuth.js';
+import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
+import { Price } from '../../components/ui/Price.js';
+import { QuantityStepper } from '../../components/ui/QuantityStepper.js';
+import { Spinner } from '../../components/ui/Spinner.js';
+import { useToast } from '../../components/ui/Toast.js';
+import { errorMessage } from '../../i18n/errors.js';
+import { ImageGallery } from './ImageGallery.js';
+import { ProductTabs } from './ProductTabs.js';
+import { SkuSelector } from './SkuSelector.js';
 
-/** 占位（Task 7 替换为真实详情页） */
 export function PdpPage() {
-  const { t } = useTranslation();
-  return <EmptyState title={t('stubs.pdpTitle')} description={t('stubs.pdpDesc')} />;
+  const { id = '' } = useParams();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'zh-CN' ? 'zh' : 'en';
+  const product = useProduct(id);
+  const { status } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [skuId, setSkuId] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
+
+  // 换不同商品时清空已选规格
+  useEffect(() => {
+    setSkuId(null);
+    setQuantity(1);
+  }, [id]);
+  useEffect(() => {
+    setQuantity(1);
+  }, [skuId]);
+
+  if (product.isPending) {
+    return (
+      <div className="flex justify-center py-24">
+        <Spinner />
+      </div>
+    );
+  }
+  if (product.isError || !product.data) {
+    return (
+      <EmptyState
+        title={t('pdp.loadFailed')}
+        action={<Button onClick={() => void product.refetch()}>{t('common.retry')}</Button>}
+      />
+    );
+  }
+
+  const data = product.data;
+  const name = lang === 'zh' ? data.nameI18n.zh : data.nameI18n.en;
+  const subtitle = lang === 'zh' ? data.nameI18n.en : data.nameI18n.zh;
+  const description = lang === 'zh' ? data.descriptionI18n.zh : data.descriptionI18n.en;
+  const selectedSku = data.skus.find((sku) => sku.id === skuId) ?? null;
+  const maxQuantity = Math.max(1, Math.min(99, selectedSku?.stock ?? 99));
+
+  async function addToCart() {
+    if (!selectedSku) return;
+    if (status !== 'authed') {
+      navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
+      return;
+    }
+    try {
+      await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
+      toast.show(t('pdp.added'));
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+      toast.show(errorMessage(i18n.language, code), 'danger');
+    }
+  }
+
+  const stockLine = selectedSku
+    ? selectedSku.stock === 0
+      ? { text: t('pdp.oot'), className: 'text-ink-3' }
+      : selectedSku.stock <= 10
+        ? { text: t('pdp.lowStock', { count: selectedSku.stock }), className: 'text-danger' }
+        : { text: `${t('pdp.inStock')} · ${t('pdp.stockUnit', { count: selectedSku.stock })}`, className: 'text-success' }
+    : null;
+
+  return (
+    <div className="space-y-8">
+      <nav aria-label={t('plp.breadcrumb')} className="flex items-center gap-2 text-sm text-ink-3">
+        <Link to="/" className="hover:text-ink">
+          {t('plp.breadcrumbHome')}
+        </Link>
+        <span aria-hidden>/</span>
+        <Link to={`/products?categoryId=${encodeURIComponent(data.categoryId)}`} className="hover:text-ink">
+          {name}
+        </Link>
+      </nav>
+
+      <div className="grid gap-10 md:grid-cols-2">
+        <ImageGallery images={data.images} alt={name} />
+
+        <div>
+          <h1 className="text-3xl font-extrabold text-ink">{name}</h1>
+          <p className="mt-2 text-xs tracking-[0.16em] text-ink-3 uppercase">{subtitle}</p>
+          <div className="mt-5 flex items-baseline gap-3">
+            <Price value={selectedSku?.price ?? data.minPrice} className="text-3xl" />
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-ink-2">{description}</p>
+
+          <div className="mt-6">
+            <SkuSelector skus={data.skus} value={skuId} onChange={setSkuId} />
+          </div>
+
+          {stockLine && <p className={`mt-4 text-sm font-medium ${stockLine.className}`}>{stockLine.text}</p>}
+
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink">{t('pdp.qty')}</p>
+              <QuantityStepper value={quantity} min={1} max={maxQuantity} onChange={setQuantity} />
+            </div>
+            <Button
+              className="mt-5 flex-1"
+              disabled={!selectedSku || selectedSku.stock === 0}
+              onClick={() => void addToCart()}
+            >
+              {selectedSku?.stock === 0 ? t('pdp.oot') : t('pdp.addToCart')}
+            </Button>
+          </div>
+
+          <ul className="mt-6 flex flex-wrap gap-4 rounded-card bg-brand-soft px-4 py-3 text-xs text-brand">
+            <li>✓ {t('pdp.shipFree')}</li>
+            <li>◷ {t('pdp.ship48')}</li>
+            <li>↺ {t('pdp.return7')}</li>
+          </ul>
+        </div>
+      </div>
+
+      <ProductTabs description={description} skus={data.skus} />
+    </div>
+  );
 }
