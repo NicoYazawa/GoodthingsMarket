@@ -56,6 +56,22 @@ describe('OrdersScheduler', () => {
     expect(h).toMatchObject({ toStatus: 'CANCELLED', operator: 'SYSTEM', note: 'timeout' });
   });
 
+  it('SKU 被硬删的过期单仍能取消（前进性，不卡死）', async () => {
+    await prisma.order.deleteMany({});
+    await prisma.productSku.deleteMany({});
+    const orphan = await prisma.order.create({
+      data: {
+        orderNo: 'GM-ORPHAN-1', userId: 'user-x', addressSnapshot: {}, totalAmount: 10,
+        status: 'PENDING_PAYMENT', cancelDeadline: new Date(Date.now() - 60_000),
+        items: { create: [{ skuId: 'sku-gone', productId: 'p1', productNameSnapshot: 'x', skuSpecSnapshot: 'a', priceSnapshot: 10, quantity: 1 }] },
+      },
+    });
+
+    await scheduler.tick(); // 不应抛
+
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orphan.id } })).status).toBe('CANCELLED');
+  });
+
   it('发货 7 天自动完成；6 天不动', async () => {
     await prisma.order.deleteMany({});
     const old = await prisma.order.create({
