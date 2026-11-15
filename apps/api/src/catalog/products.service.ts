@@ -54,6 +54,19 @@ export class ProductsService {
           // 衔接约束 1：按 id 对齐（带 id 更新、无 id 新建、缺省删除）——保持 SKU id 稳定，
           // 否则 CartItem.skuId（FK=Restrict）引用的行被替换会抛 P2003
           const existing = await tx.productSku.findMany({ where: { productId: id }, select: { id: true } });
+          const existingIds = new Set(existing.map((e) => e.id));
+          const seenIds = new Set<string>();
+          for (const s of input.skus) {
+            if (!s.id) continue;
+            // 归属校验：payload 中的 id 必须属于本商品——防跨商品改写，也防清空本商品全部 SKU
+            if (!existingIds.has(s.id)) {
+              throw new NotFoundException({ code: ErrorCodes.SKU_NOT_FOUND, message: `SKU ${s.id} not found` });
+            }
+            if (seenIds.has(s.id)) {
+              throw new BadRequestException({ code: ErrorCodes.VALIDATION_FAILED, message: `Duplicate sku id ${s.id}` });
+            }
+            seenIds.add(s.id);
+          }
           const keepIds = input.skus.filter((s) => s.id).map((s) => s.id!);
           const deleteIds = existing.map((e) => e.id).filter((sid) => !keepIds.includes(sid));
           if (deleteIds.length > 0) {

@@ -83,6 +83,37 @@ describe('M2 衔接修复', () => {
     expect(await prisma.cartItem.findFirst({ where: { skuId: 'sku-1' } })).toBeNull();
   });
 
+  it('update skus id 归属校验：外来 id 404、重复 id 400', async () => {
+    const token = await adminToken();
+    await seedProductWithSku('sku-1', 'K-1');
+    await prisma.category.create({ data: { id: 'c2', slug: 'tech', nameI18n: { zh: '数码', en: 'Tech' }, sort: 1 } });
+    await prisma.product.create({
+      data: {
+        id: 'p2', categoryId: 'c2', status: 'DRAFT',
+        nameI18n: { zh: 'y', en: 'y' }, descriptionI18n: { zh: 'y', en: 'y' },
+        skus: { create: [{ id: 'sku-2', specName: 'c', price: 1, stock: 1, skuCode: 'K-2' }] },
+      },
+    });
+
+    // 外来 id（属于 p2）出现在 p1 的 payload → 404，且 p2 的 sku 不被改写
+    const foreign = await auth(request(app.getHttpServer()).patch('/api/admin/products/p1'), token).send({
+      skus: [{ id: 'sku-2', specName: 'HACKED', price: 1, stock: 1, skuCode: 'K-2' }],
+    });
+    expect(foreign.status).toBe(404);
+    expect(foreign.body.code).toBe(ErrorCodes.SKU_NOT_FOUND);
+    expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-2' } })).specName).toBe('c');
+
+    // 重复 id → 400
+    const dup = await auth(request(app.getHttpServer()).patch('/api/admin/products/p1'), token).send({
+      skus: [
+        { id: 'sku-1', specName: 'a', price: 10, stock: 5, skuCode: 'K-1' },
+        { id: 'sku-1', specName: 'a2', price: 11, stock: 5, skuCode: 'K-1' },
+      ],
+    });
+    expect(dup.status).toBe(400);
+    expect(dup.body.code).toBe(ErrorCodes.VALIDATION_FAILED);
+  });
+
   it('update 嵌套 skus 撞重复 skuCode → 409 SKU_CODE_TAKEN', async () => {
     const token = await adminToken();
     await seedProductWithSku('sku-1', 'K-1');
