@@ -11,4 +11,12 @@ describe('Button', () => {
     render(<Button loading>Buy</Button>);
     expect(screen.getByRole('button')).toBeDisabled();
   });
+
+  it('调用方 className 追加而非覆盖组件样式类', () => {
+    render(<Button className="w-full">Buy</Button>);
+    const cls = screen.getByRole('button').className;
+    expect(cls).toContain('w-full');
+    expect(cls).toContain('bg-accent'); // variant 样式仍在
+    expect(cls).toContain('rounded-pill');
+  });
 });
