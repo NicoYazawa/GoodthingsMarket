@@ -1,6 +1,6 @@
 export const zhCN = {
   common: {
-    appName: '好物集市', appTagline: 'Discover good things in life',
+    appName: '好物集市', appTagline: '发现生活中的好物',
     loading: '加载中…', empty: '暂无内容', retry: '重试',
     priceUnit: '¥', search: '搜索', all: '全部',
   },
@@ -16,7 +16,12 @@ export const zhCN = {
   },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
-    link1: '新手入门', link2: '常见问题', link3: '联系我们', icp: '备案信息占位',
+    guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',
+    shipping1: '配送范围', shipping2: '运费标准', shipping3: '物流查询', shipping4: '验货签收',
+    service1: '退换货政策', service2: '退款说明', service3: '发票服务', service4: '联系客服',
+    about1: '品牌故事', about2: '严选标准', about3: '加入我们', about4: '联系我们',
+    copyright: '© 2026 好物集市 GoodthingsMarket · 保留所有权利',
+    icp: '粤ICP备2026000000号-1（备案占位）',
   },
   notFound: {
     title: '页面不存在', desc: '你要找的页面可能已下架或地址有误', backHome: '返回首页',

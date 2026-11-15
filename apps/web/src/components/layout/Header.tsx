@@ -11,6 +11,7 @@ export function Header() {
   const { user, status, signOut } = useAuth();
   const toast = useToast();
   const [q, setQ] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 h-[72px] border-b border-line bg-card">
@@ -51,19 +52,50 @@ export function Header() {
           {i18n.language === 'zh-CN' ? 'EN' : '中'}
         </button>
         {status === 'authed' && user ? (
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-ink-2">{user.name}</span>
-            <button type="button" className="text-sm text-ink-2 hover:text-ink" onClick={() => void signOut()}>
-              {t('nav.logout')}
+          <div className="relative flex items-center">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className="text-sm font-medium text-ink-2 hover:text-ink"
+            >
+              {user.name} ▾
             </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute top-full right-0 mt-2 w-32 rounded-card border border-line bg-card py-1 shadow-[var(--shadow-md)]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full px-4 py-2 text-left text-sm text-ink-2 hover:bg-line-soft hover:text-ink"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    void signOut();
+                  }}
+                >
+                  {t('nav.logout')}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
-          <Link to="/login" className="text-sm font-semibold text-brand">
-            {t('nav.login')}
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link to="/login" className="text-sm font-semibold text-brand">
+              {t('nav.login')}
+            </Link>
+            <Link to="/register" className="text-sm text-ink-2 hover:text-ink">
+              {t('nav.register')}
+            </Link>
+          </div>
         )}
         <Link to="/cart" aria-label={t('nav.cart')} className="relative text-ink-2 hover:text-ink">
           🛒
+          <span className="num absolute -top-1 -right-2 rounded-pill bg-brand px-1.5 text-[10px] font-semibold text-white">
+            {0}
+          </span>
         </Link>
       </div>
     </header>

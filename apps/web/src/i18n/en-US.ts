@@ -1,6 +1,6 @@
 export const enUS = {
   common: {
-    appName: 'GoodthingsMarket', appTagline: '发现生活中的好物',
+    appName: 'GoodthingsMarket', appTagline: 'Discover good things in life',
     loading: 'Loading…', empty: 'Nothing here yet', retry: 'Retry',
     priceUnit: '¥', search: 'Search', all: 'All',
   },
@@ -16,7 +16,12 @@ export const enUS = {
   },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
-    link1: 'Getting Started', link2: 'FAQ', link3: 'Contact', icp: 'ICP placeholder',
+    guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',
+    shipping1: 'Delivery coverage', shipping2: 'Shipping rates', shipping3: 'Track order', shipping4: 'Inspect on delivery',
+    service1: 'Returns & exchanges', service2: 'Refunds', service3: 'Invoices', service4: 'Contact support',
+    about1: 'Our story', about2: 'Selection standards', about3: 'Careers', about4: 'Contact us',
+    copyright: '© 2026 GoodthingsMarket · All rights reserved',
+    icp: 'ICP placeholder · Yue ICP Bei 2026000000-1',
   },
   notFound: {
     title: 'Page not found', desc: 'The page may have moved or the link is wrong', backHome: 'Back to home',
