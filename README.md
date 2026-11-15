@@ -1,6 +1,6 @@
 # GoodthingsMarket
 
-自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 1 —— Monorepo + Prisma 数据层 + 认证后端。
+自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 2 —— 买家端前端 storefront（脚手架 + 设计系统 + 认证 + 首页/列表/详情），后端 M1–M3 已就绪。
 设计文档：`docs/superpowers/specs/2026-11-12-goodthings-market-design.md`。
 
 ## 架构
@@ -25,6 +25,19 @@
 演示账号（仅开发用，上线必须改）：
 - admin@goodthings.market / Admin!2345678 （ADMIN）
 - demo@goodthings.market / Demo!2345678 （CUSTOMER）
+
+## 前端（apps/web）
+
+    pnpm --filter @gm/shared build
+    pnpm --filter @gm/web dev     # http://localhost:5173（API 已放行该源）
+    pnpm --filter @gm/web exec vitest run
+    pnpm --filter @gm/web exec tsc --noEmit
+
+- 技术栈：Vite 8 + React 19 + TypeScript strict + Tailwind 4 + React Router 8 + TanStack Query 5 + react-i18next + react-hook-form/Zod（复用 `@gm/shared` schema）。
+- 演示：首页浏览 → 分类/搜索进 PLP（筛选/排序/分页）→ PDP 选规格加购（需登录；登录页用 seed 账号 `demo@goodthings.market` / `Demo!2345678`）。
+- 语言切换在顶栏（中/EN），偏好存 `localStorage.gm_lang`；错误提示文案复用 `@gm/shared` 的 `zhCN.errors`/`enUS.errors`。
+- 认证：access token 只存内存，refresh token 走 httpOnly cookie `gm_rt`，启动时静默续期（401 自动 refresh 重试一次）。
+- 首版范围：购物车页/下单/订单/个人中心归 M3 前端；支付归 M4；管理后台归 M5/M6。AI 导购入口为占位（里程碑 6 开放）；收藏、评价、优惠为二期元素，首版隐藏/占位。
 
 ## 认证 HTTP 契约
 
@@ -73,5 +86,6 @@
 
 ## 测试
 
-- `pnpm test`（turbo 跑 shared + api 全部用例）
+- `pnpm test`（turbo 跑 shared + api + web 全部用例）
 - API 测试用 `TEST_DATABASE_URL` 指向的 `goodthings_test` 库，vitest globalSetup 自动建库并 `prisma migrate deploy`；用例间 TRUNCATE。
+- Web 测试用 Vitest + RTL（jsdom），mock `globalThis.fetch`，不连真库；`pnpm --filter @gm/web exec tsc --noEmit` 做 strict 类型检查。
