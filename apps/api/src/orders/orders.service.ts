@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateOrderInput, OrderDetail } from '@gm/shared';
+import type { CreateOrderInput, OrderDetail, OrderListItem, OrderListQuery } from '@gm/shared';
 import { ErrorCodes } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderStateMachine } from './order-state-machine.js';
-import { toOrderDetail } from './mappers.js';
+import { toOrderDetail, toOrderListItem, type OrderFull } from './mappers.js';
 
 const ORDER_CANCEL_MINUTES = 30;
 
@@ -94,5 +94,62 @@ export class OrdersService {
       await tx.cartItem.deleteMany({ where: { cart: { userId }, skuId: { in: skuIds } } });
       return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: { items: true, history: true } });
     });
+  }
+
+  async list(
+    userId: string,
+    q: OrderListQuery,
+  ): Promise<{ items: OrderListItem[]; total: number; page: number; limit: number }> {
+    const where = { userId, ...(q.status ? { status: q.status } : {}) };
+    const total = await this.prisma.order.count({ where });
+    const rows = await this.prisma.order.findMany({
+      where,
+      include: { items: true, history: true },
+      orderBy: { createdAt: 'desc' },
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    });
+    return { items: rows.map(toOrderListItem), total, page: q.page, limit: q.limit };
+  }
+
+  async detail(userId: string, orderId: string): Promise<OrderDetail> {
+    return toOrderDetail(await this.requireOwnOrder(userId, orderId));
+  }
+
+  async cancel(userId: string, orderId: string): Promise<OrderDetail> {
+    const order = await this.requireOwnOrder(userId, orderId);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.stateMachine.transition(tx, order, 'CANCELLED', 'USER', 'user cancelled');
+      // 回滚库存（OrderItem 快照持有 skuId 与数量）
+      for (const item of order.items) {
+        await tx.productSku.update({
+          where: { id: item.skuId },
+          data: { stock: { increment: item.quantity } },
+          select: { id: true },
+        });
+      }
+      return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, history: true } });
+    });
+    return toOrderDetail(updated);
+  }
+
+  async confirmReceipt(userId: string, orderId: string): Promise<OrderDetail> {
+    const order = await this.requireOwnOrder(userId, orderId);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.stateMachine.transition(tx, order, 'COMPLETED', 'USER', 'confirmed receipt');
+      return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, history: true } });
+    });
+    return toOrderDetail(updated);
+  }
+
+  private async requireOwnOrder(userId: string, orderId: string): Promise<OrderFull> {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, userId },
+      include: { items: true, history: true },
+    });
+    if (!order) {
+      throw new NotFoundException({ code: ErrorCodes.ORDER_NOT_FOUND, message: 'Order not found' });
+    }
+    return order;
   }
 }

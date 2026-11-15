@@ -140,4 +140,76 @@ describe('orders', () => {
     expect(offSale.status).toBe(400);
     expect(offSale.body.code).toBe(ErrorCodes.SKU_UNAVAILABLE);
   });
+
+  it('列表/详情/取消回滚库存/确认收货', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+      addressId,
+      items: [{ skuId: 'sku-1', quantity: 3 }],
+    });
+
+    const list = await auth(request(app.getHttpServer()).get('/api/orders'), token);
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.page).toBe(1);
+    expect(list.body.items[0].status).toBe('PENDING_PAYMENT');
+
+    const orderId = list.body.items[0].id;
+    const detail = await auth(request(app.getHttpServer()).get(`/api/orders/${orderId}`), token);
+    expect(detail.status).toBe(200);
+    expect(detail.body.items).toHaveLength(1);
+
+    // 取消 → 回滚库存
+    const cancelled = await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), token);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.status).toBe('CANCELLED');
+    expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(10);
+
+    // 二次取消 → 409
+    const again = await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), token);
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe(ErrorCodes.ORDER_ILLEGAL_TRANSITION);
+  });
+
+  it('确认收货：SHIPPED→COMPLETED；未发货确认 → 409；他人订单 404', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    const created = await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+      addressId,
+      items: [{ skuId: 'sku-1', quantity: 1 }],
+    });
+    const orderId = created.body.id;
+
+    // 未发货就确认收货 → 409
+    const early = await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/confirm-receipt`), token);
+    expect(early.status).toBe(409);
+
+    // 模拟 M5 发货（直改状态供本测试）
+    await prisma.order.update({ where: { id: orderId }, data: { status: 'SHIPPED', shippedAt: new Date() } });
+    const done = await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/confirm-receipt`), token);
+    expect(done.status).toBe(200);
+    expect(done.body.status).toBe('COMPLETED');
+
+    // 他人订单 404
+    const other = await userToken('b@b.com');
+    expect((await auth(request(app.getHttpServer()).get(`/api/orders/${orderId}`), other)).status).toBe(404);
+    expect((await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), other)).status).toBe(404);
+  });
+
+  it('列表按 status 过滤', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+      addressId,
+      items: [{ skuId: 'sku-1', quantity: 1 }],
+    });
+    const pending = await auth(request(app.getHttpServer()).get('/api/orders?status=PENDING_PAYMENT'), token);
+    expect(pending.body.total).toBe(1);
+    const paid = await auth(request(app.getHttpServer()).get('/api/orders?status=PAID'), token);
+    expect(paid.body.total).toBe(0);
+  });
 });
