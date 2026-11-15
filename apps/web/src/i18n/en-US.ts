@@ -14,6 +14,18 @@ export const enUS = {
     submitLogin: 'Sign in', submitRegister: 'Create account',
     toRegister: 'No account? Sign up', toLogin: 'Have an account? Sign in',
   },
+  home: {
+    heroKicker: 'Self-operated · Curated · Authentic',
+    heroTitle: 'Autumn Living Fest',
+    heroSub: 'Selected goods, ¥50 off over ¥299', heroCta: 'Shop now',
+    categoriesLabel: 'Product categories',
+    sectionHot: 'Hot Picks', sectionHotSub: '今日热销', viewAll: 'View all',
+    loadFailed: 'Failed to load products, please retry', emptyDesc: 'Good things are coming soon',
+    bannerAiTitle: 'AI Guide · Find what you want',
+    bannerAiSub: 'Describe your scene and budget, and AI picks the best few in seconds.',
+    bannerAiChip1: 'Fragrance gift under ¥200', bannerAiChip2: 'Storage for small apartments',
+    bannerAiCta: 'Start AI Guide',
+  },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
     guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',

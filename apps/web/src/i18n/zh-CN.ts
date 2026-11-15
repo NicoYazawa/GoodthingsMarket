@@ -14,6 +14,18 @@ export const zhCN = {
     submitLogin: '登录', submitRegister: '创建账号',
     toRegister: '还没有账号？立即注册', toLogin: '已有账号？去登录',
   },
+  home: {
+    heroKicker: '自营 · 严选 · 正品保障',
+    heroTitle: '秋冬生活节',
+    heroSub: '精选好物 满 299 减 50', heroCta: '立即选购',
+    categoriesLabel: '商品分类',
+    sectionHot: '今日热销', sectionHotSub: 'Hot Picks', viewAll: '查看全部',
+    loadFailed: '商品加载失败，请稍后重试', emptyDesc: '好物正在上架中',
+    bannerAiTitle: 'AI 导购 · 帮你找到想要的',
+    bannerAiSub: '描述你的场景与预算，AI 几秒内为你圈出最合适的那几件。',
+    bannerAiChip1: '200 元内送人的香氛', bannerAiChip2: '适合小户型的收纳',
+    bannerAiCta: '开始 AI 导购',
+  },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
     guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',

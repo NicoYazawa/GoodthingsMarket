@@ -25,7 +25,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'zh-CN',
   interpolation: { escapeValue: false },
   // 资源全部内联，同步初始化：组件首帧即可拿到译文（也让测试不必等异步 ready）
-  initImmediate: false,
+  initAsync: false,
 });
 
 export function switchLanguage(lang: Lang): void {
