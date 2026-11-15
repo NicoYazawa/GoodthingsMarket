@@ -54,6 +54,23 @@
 
 > 价格筛选语义：`minPrice/maxPrice` = 「存在 SKU 价格落在区间内」。搜索为字面匹配（LIKE 元字符已转义）。
 
+## 购物车 / 订单 / 地址 API（里程碑 3）
+
+| 方法 | 路径 | 说明 | 成功响应 |
+| --- | --- | --- | --- |
+| GET/POST | /api/addresses | 收货地址列表/新增 | 200/201 |
+| PATCH/DELETE | /api/addresses/:id | 改/删地址 | 200/204 |
+| GET | /api/cart | 购物车（含合计） | 200 `CartPublic` |
+| POST | /api/cart/items | 加购（同 SKU 累加） | 201 `CartPublic` |
+| PATCH/DELETE | /api/cart/items/:id | 改数量/删除 | 200/204 |
+| POST | /api/orders | 下单（扣库存 + 快照 + 清购物车） | 201 `OrderDetail` |
+| GET | /api/orders | 我的订单（status 过滤） | 200 `{ items, total, page, limit }` |
+| GET | /api/orders/:id | 订单详情（含状态时间线） | 200 `OrderDetail` |
+| POST | /api/orders/:id/cancel | 取消（仅待付款，回滚库存） | 200 |
+| POST | /api/orders/:id/confirm-receipt | 确认收货 | 200 |
+
+订单状态机：`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`，`PENDING_PAYMENT → CANCELLED`（用户取消/30 分钟超时，回滚库存）；发货 7 天自动完成。非法迁移 → 409 `ORDER_ILLEGAL_TRANSITION`。以上接口均需登录（无游客购物车）。
+
 ## 测试
 
 - `pnpm test`（turbo 跑 shared + api 全部用例）

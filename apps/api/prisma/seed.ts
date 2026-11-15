@@ -88,6 +88,67 @@ async function main() {
     });
     console.log(`[seed] 商品 ${p.slug} 创建`);
   }
+
+  // 演示订单（幂等判重用 orderNo）
+  const DEMO_ORDERS = [
+    { orderNo: 'GM-DEMO-PENDING', status: 'PENDING_PAYMENT' as const, sku: 'BD-C-18', qty: 1, note: '待付款演示单' },
+    { orderNo: 'GM-DEMO-CANCELLED', status: 'CANCELLED' as const, sku: 'CD-2003', qty: 2, note: '已取消演示单（库存已回滚）' },
+    { orderNo: 'GM-DEMO-COMPLETED', status: 'COMPLETED' as const, sku: 'HP-BLK', qty: 1, note: '已完成演示单' },
+  ];
+  const demo = await users.findByEmail('demo@goodthings.market');
+  if (demo) {
+    const addr = await prisma.address.upsert({
+      where: { id: 'demo-addr-1' },
+      update: {},
+      create: {
+        id: 'demo-addr-1', userId: demo.id, receiverName: '演示用户', phone: '13800138000',
+        province: '浙江省', city: '杭州市', district: '西湖区', detail: '文一西路 100 号', isDefault: true,
+      },
+    });
+    for (const o of DEMO_ORDERS) {
+      const exists = await prisma.order.findUnique({ where: { orderNo: o.orderNo } });
+      if (exists) continue;
+      const sku = await prisma.productSku.findUnique({ where: { skuCode: o.sku }, include: { product: true } });
+      if (!sku) continue;
+      const now = new Date();
+      const terminal = o.status !== 'PENDING_PAYMENT';
+      await prisma.order.create({
+        data: {
+          orderNo: o.orderNo, userId: demo.id, addressSnapshot: addr as unknown as object,
+          totalAmount: Number(sku.price) * o.qty, status: o.status,
+          cancelDeadline: terminal ? null : new Date(now.getTime() + 30 * 60_000),
+          createdAt: new Date(now.getTime() - 3 * 24 * 3600_000),
+          paidAt: o.status === 'COMPLETED' ? new Date(now.getTime() - 2 * 24 * 3600_000) : null,
+          shippedAt: o.status === 'COMPLETED' ? new Date(now.getTime() - 24 * 3600_000) : null,
+          completedAt: o.status === 'COMPLETED' ? now : null,
+          items: {
+            create: [{
+              skuId: sku.id, productId: sku.productId,
+              productNameSnapshot: (sku.product.nameI18n as unknown as { zh: string }).zh,
+              skuSpecSnapshot: sku.specName, priceSnapshot: sku.price, quantity: o.qty,
+              imageUrlSnapshot: null,
+            }],
+          },
+          history: {
+            create: [
+              { fromStatus: null, toStatus: 'PENDING_PAYMENT', operator: 'SYSTEM', note: 'seed' },
+              ...(o.status === 'CANCELLED'
+                ? [{ fromStatus: 'PENDING_PAYMENT' as const, toStatus: 'CANCELLED' as const, operator: 'SYSTEM' as const, note: o.note }]
+                : []),
+              ...(o.status === 'COMPLETED'
+                ? [
+                    { fromStatus: 'PENDING_PAYMENT' as const, toStatus: 'PAID' as const, operator: 'SYSTEM' as const, note: 'seed' },
+                    { fromStatus: 'PAID' as const, toStatus: 'SHIPPED' as const, operator: 'ADMIN' as const, note: 'seed' },
+                    { fromStatus: 'SHIPPED' as const, toStatus: 'COMPLETED' as const, operator: 'USER' as const, note: o.note },
+                  ]
+                : []),
+            ],
+          },
+        },
+      });
+      console.log(`[seed] 演示订单 ${o.orderNo} 创建`);
+    }
+  }
   await app.close();
 }
 
