@@ -173,6 +173,29 @@ describe('orders', () => {
     expect(again.body.code).toBe(ErrorCodes.ORDER_ILLEGAL_TRANSITION);
   });
 
+  it('并发双击取消：恰好一个 200，库存只回滚一次', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    const created = await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+      addressId,
+      items: [{ skuId: 'sku-1', quantity: 4 }],
+    });
+    expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(6);
+
+    const orderId = created.body.id;
+    const results = await Promise.all([
+      auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), token),
+      auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), token),
+    ]);
+    const ok = results.filter((r) => r.status === 200);
+    const denied = results.filter((r) => r.status === 409);
+    expect(ok).toHaveLength(1);
+    expect(denied).toHaveLength(1);
+    // 库存恰好回滚一次（6+4=10，而非 14）
+    expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(10);
+  });
+
   it('确认收货：SHIPPED→COMPLETED；未发货确认 → 409；他人订单 404', async () => {
     const token = await userToken();
     const userId = (await prisma.user.findFirstOrThrow()).id;

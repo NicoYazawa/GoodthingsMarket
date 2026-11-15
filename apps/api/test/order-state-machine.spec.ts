@@ -69,6 +69,20 @@ describe('OrderStateMachine', () => {
     expect(history.map((h) => h.operator)).toEqual(['SYSTEM', 'ADMIN', 'USER']);
   });
 
+  it('条件原子更新：陈旧快照的并发迁移只有一次成功', async () => {
+    const o = await makeOrder('PENDING_PAYMENT');
+    // 两个并发方都拿到同一份 PENDING_PAYMENT 快照
+    const stale = { id: o.id, status: 'PENDING_PAYMENT' as const };
+    const first = await prisma.$transaction((tx) => sm.transition(tx, stale, 'CANCELLED', 'USER'));
+    expect(first.status).toBe('CANCELLED');
+    // 第二次仍拿陈旧快照判定（白名单可通过），但条件更新必须拒绝
+    await expect(
+      prisma.$transaction((tx) => sm.transition(tx, stale, 'CANCELLED', 'USER')),
+    ).rejects.toMatchObject({ response: { code: ErrorCodes.ORDER_ILLEGAL_TRANSITION } });
+    // history 只有一行（赢家写的）
+    expect(await prisma.orderStatusHistory.count({ where: { orderId: o.id } })).toBe(1);
+  });
+
   it('取消迁移回传订单；非法迁移 409 且不写 history', async () => {
     const o = await makeOrder('PENDING_PAYMENT');
     const cancelled = await prisma.$transaction((tx) => sm.transition(tx, o, 'CANCELLED', 'USER'));

@@ -25,10 +25,20 @@ export class OrderStateMachine {
     if (to === 'PAID') data.paidAt = now;
     if (to === 'SHIPPED') data.shippedAt = now;
     if (to === 'COMPLETED') data.completedAt = now;
-    const updated = await tx.order.update({ where: { id: order.id }, data });
+    // 条件原子更新：状态必须仍是判定时的 fromStatus，并发双击只有一个赢家
+    const res = await tx.order.updateMany({
+      where: { id: order.id, status: order.status },
+      data,
+    });
+    if (res.count !== 1) {
+      throw new ConflictException({
+        code: ErrorCodes.ORDER_ILLEGAL_TRANSITION,
+        message: `Cannot transition from ${order.status} to ${to} (concurrent change)`,
+      });
+    }
     await tx.orderStatusHistory.create({
       data: { orderId: order.id, fromStatus: order.status, toStatus: to, operator, note },
     });
-    return updated;
+    return tx.order.findUniqueOrThrow({ where: { id: order.id } });
   }
 }
