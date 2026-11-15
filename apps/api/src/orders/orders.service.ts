@@ -120,12 +120,11 @@ export class OrdersService {
     const order = await this.requireOwnOrder(userId, orderId);
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.stateMachine.transition(tx, order, 'CANCELLED', 'USER', 'user cancelled');
-      // 回滚库存（OrderItem 快照持有 skuId 与数量）
+      // 回滚库存（OrderItem 快照持有 skuId 与数量）；updateMany 容忍 SKU 行已被硬删
       for (const item of order.items) {
-        await tx.productSku.update({
+        await tx.productSku.updateMany({
           where: { id: item.skuId },
           data: { stock: { increment: item.quantity } },
-          select: { id: true },
         });
       }
       return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, history: true } });

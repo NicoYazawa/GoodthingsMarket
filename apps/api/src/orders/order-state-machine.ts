@@ -21,7 +21,7 @@ export class OrderStateMachine {
       });
     }
     const now = new Date();
-    const data: Prisma.OrderUpdateInput = { status: to };
+    const data: Prisma.OrderUpdateManyMutationInput = { status: to };
     if (to === 'PAID') data.paidAt = now;
     if (to === 'SHIPPED') data.shippedAt = now;
     if (to === 'COMPLETED') data.completedAt = now;

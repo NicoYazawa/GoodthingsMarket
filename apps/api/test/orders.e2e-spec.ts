@@ -192,8 +192,14 @@ describe('orders', () => {
     const denied = results.filter((r) => r.status === 409);
     expect(ok).toHaveLength(1);
     expect(denied).toHaveLength(1);
+    expect(denied[0].body.code).toBe(ErrorCodes.ORDER_ILLEGAL_TRANSITION);
     // 库存恰好回滚一次（6+4=10，而非 14）
     expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(10);
+  });
+
+  it('游客 401', async () => {
+    expect((await request(app.getHttpServer()).get('/api/orders')).status).toBe(401);
+    expect((await request(app.getHttpServer()).post('/api/orders').send({})).status).toBe(401);
   });
 
   it('确认收货：SHIPPED→COMPLETED；未发货确认 → 409；他人订单 404', async () => {
@@ -220,6 +226,38 @@ describe('orders', () => {
     const other = await userToken('b@b.com');
     expect((await auth(request(app.getHttpServer()).get(`/api/orders/${orderId}`), other)).status).toBe(404);
     expect((await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), other)).status).toBe(404);
+  });
+
+  it('并发下单超卖：恰好一个 201，库存只扣一次', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    // 库存 10，两路并发各买 6 → 恰好一路成功
+    const results = await Promise.all([
+      auth(request(app.getHttpServer()).post('/api/orders'), token).send({ addressId, items: [{ skuId: 'sku-1', quantity: 6 }] }),
+      auth(request(app.getHttpServer()).post('/api/orders'), token).send({ addressId, items: [{ skuId: 'sku-1', quantity: 6 }] }),
+    ]);
+    const ok = results.filter((r) => r.status === 201);
+    const denied = results.filter((r) => r.status === 400);
+    expect(ok).toHaveLength(1);
+    expect(denied).toHaveLength(1);
+    expect(denied[0].body.code).toBe(ErrorCodes.INSUFFICIENT_STOCK);
+    expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(4);
+  });
+
+  it('SKU 被硬删的订单仍可取消（用户路径容错）', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    const created = await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+      addressId,
+      items: [{ skuId: 'sku-1', quantity: 2 }],
+    });
+    // 模拟管理端硬删 SKU（OrderItem.skuId 无 FK，快照仍在）
+    await prisma.productSku.deleteMany({});
+    const cancelled = await auth(request(app.getHttpServer()).post(`/api/orders/${created.body.id}/cancel`), token);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.status).toBe('CANCELLED');
   });
 
   it('列表按 status 过滤', async () => {

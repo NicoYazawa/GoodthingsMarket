@@ -10,6 +10,7 @@ const TICK_MS = 60_000;
 export class OrdersScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OrdersScheduler.name);
   private timer?: NodeJS.Timeout;
+  private running = false; // 重入保护：上一轮未跑完不叠跑
 
   constructor(
     private readonly prisma: PrismaService,
@@ -30,8 +31,14 @@ export class OrdersScheduler implements OnModuleInit, OnModuleDestroy {
   }
 
   async tick(): Promise<void> {
-    await this.cancelExpired();
-    await this.autoComplete();
+    if (this.running) return; // 上一轮未跑完不叠跑
+    this.running = true;
+    try {
+      await this.cancelExpired();
+      await this.autoComplete();
+    } finally {
+      this.running = false;
+    }
   }
 
   private async cancelExpired(): Promise<void> {
