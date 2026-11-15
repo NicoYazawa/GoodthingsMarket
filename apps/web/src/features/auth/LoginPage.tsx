@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/useAuth.js';
 import { Button } from '../../components/ui/Button.js';
 import { Input } from '../../components/ui/Input.js';
 import { errorMessage } from '../../i18n/errors.js';
+import { safeRedirect } from '../../lib/navigation.js';
 
 export function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -29,7 +30,7 @@ export function LoginPage() {
         onSubmit={handleSubmit(async (input) => {
           try {
             await signIn(input);
-            navigate(params.get('redirect') ?? '/', { replace: true });
+            navigate(safeRedirect(params.get('redirect')), { replace: true });
           } catch (e) {
             const code = e instanceof ApiError ? e.code : 'INTERNAL_ERROR';
             setError('root', { message: errorMessage(i18n.language, code) });
