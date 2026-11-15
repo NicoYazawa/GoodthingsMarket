@@ -86,4 +86,40 @@ describe('cart', () => {
     expect(missing.status).toBe(404);
     expect(missing.body.code).toBe(ErrorCodes.CART_ITEM_NOT_FOUND);
   });
+
+  it('累加后超库存 → INSUFFICIENT_STOCK（after accumulation 语义）', async () => {
+    const token = await userToken();
+    await auth(request(app.getHttpServer()).post('/api/cart/items'), token).send({ skuId: 'sku-1', quantity: 6 });
+    // 单次 5 本身 ≤ 库存 10，但累加后 11 > 10
+    const over = await auth(request(app.getHttpServer()).post('/api/cart/items'), token).send({ skuId: 'sku-1', quantity: 5 });
+    expect(over.status).toBe(400);
+    expect(over.body.code).toBe(ErrorCodes.INSUFFICIENT_STOCK);
+    // 累加失败不落库
+    expect((await auth(request(app.getHttpServer()).get('/api/cart'), token)).body.items[0].quantity).toBe(6);
+
+    // PATCH 绝对量超库存同样拒绝
+    const itemId = (await auth(request(app.getHttpServer()).get('/api/cart'), token)).body.items[0].id;
+    const patchOver = await auth(request(app.getHttpServer()).patch(`/api/cart/items/${itemId}`), token).send({ quantity: 11 });
+    expect(patchOver.status).toBe(400);
+    expect(patchOver.body.code).toBe(ErrorCodes.INSUFFICIENT_STOCK);
+  });
+
+  it('归属隔离：他人条目 PATCH/DELETE 均 404；DELETE 不存在条目 404', async () => {
+    const t1 = await userToken('a@b.com');
+    const t2 = await userToken('b@b.com');
+    const added = await auth(request(app.getHttpServer()).post('/api/cart/items'), t1).send({ skuId: 'sku-1', quantity: 1 });
+    const itemId = added.body.items[0].id;
+
+    const foreignPatch = await auth(request(app.getHttpServer()).patch(`/api/cart/items/${itemId}`), t2).send({ quantity: 2 });
+    expect(foreignPatch.status).toBe(404);
+    expect(foreignPatch.body.code).toBe(ErrorCodes.CART_ITEM_NOT_FOUND);
+    const foreignDelete = await auth(request(app.getHttpServer()).delete(`/api/cart/items/${itemId}`), t2);
+    expect(foreignDelete.status).toBe(404);
+    // 他人删除失败，条目仍在
+    expect((await auth(request(app.getHttpServer()).get('/api/cart'), t1)).body.items).toHaveLength(1);
+
+    const missingDelete = await auth(request(app.getHttpServer()).delete('/api/cart/items/nope'), t1);
+    expect(missingDelete.status).toBe(404);
+    expect(missingDelete.body.code).toBe(ErrorCodes.CART_ITEM_NOT_FOUND);
+  });
 });
