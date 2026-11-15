@@ -1,0 +1,25 @@
+import { Route, Routes } from 'react-router';
+import { Layout } from './components/layout/Layout.js';
+import { HomePage } from './features/home/HomePage.js';
+import { PlpPage } from './features/plp/PlpPage.js';
+import { PdpPage } from './features/pdp/PdpPage.js';
+import { LoginPage } from './features/auth/LoginPage.js';
+import { RegisterPage } from './features/auth/RegisterPage.js';
+import { CartStubPage } from './features/stubs/CartStubPage.js';
+import { NotFoundPage } from './features/NotFoundPage.js';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/products" element={<PlpPage />} />
+        <Route path="/products/:id" element={<PdpPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/cart" element={<CartStubPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}

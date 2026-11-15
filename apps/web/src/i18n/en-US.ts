@@ -14,4 +14,18 @@ export const enUS = {
     submitLogin: 'Sign in', submitRegister: 'Create account',
     toRegister: 'No account? Sign up', toLogin: 'Have an account? Sign in',
   },
+  footer: {
+    guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
+    link1: 'Getting Started', link2: 'FAQ', link3: 'Contact', icp: 'ICP placeholder',
+  },
+  notFound: {
+    title: 'Page not found', desc: 'The page may have moved or the link is wrong', backHome: 'Back to home',
+  },
+  stubs: {
+    homeTitle: 'Home coming soon', homeDesc: 'Home page lands later in this milestone',
+    plpTitle: 'Product list coming soon', plpDesc: 'Product list lands later in this milestone',
+    pdpTitle: 'Product detail coming soon', pdpDesc: 'Product detail lands later in this milestone',
+    cartTitle: 'Cart coming soon', cartDesc: 'Cart opens in the next milestone',
+    authDesc: 'Sign-in wiring up shortly',
+  },
 } as const;
