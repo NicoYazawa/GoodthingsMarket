@@ -4,7 +4,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { AddressesModule } from './addresses/addresses.module.js';
 import { CartModule } from './cart/cart.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 import { HealthController } from './health.controller.js';
 
-@Module({ imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule], controllers: [HealthController] })
+@Module({ imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule, OrdersModule], controllers: [HealthController] })
 export class AppModule {}
