@@ -14,5 +14,8 @@ export const enUS = {
     CATEGORY_IN_USE: 'Category still has products', SKU_NOT_FOUND: 'SKU not found',
     LAST_SKU: 'Keep at least one SKU', INVALID_STATE: 'Invalid state for this action',
     SLUG_TAKEN: 'Category slug already taken', SKU_CODE_TAKEN: 'SKU code already taken',
+    ADDRESS_NOT_FOUND: 'Address not found', CART_EMPTY: 'Cart is empty', CART_ITEM_NOT_FOUND: 'Cart item not found',
+    ORDER_NOT_FOUND: 'Order not found', ORDER_ILLEGAL_TRANSITION: 'Order status does not allow this action',
+    INSUFFICIENT_STOCK: 'Insufficient stock', SKU_UNAVAILABLE: 'SKU unavailable',
   },
 } as const;

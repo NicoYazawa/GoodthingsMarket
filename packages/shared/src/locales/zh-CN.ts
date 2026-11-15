@@ -14,5 +14,8 @@ export const zhCN = {
     CATEGORY_IN_USE: '该分类下还有商品，无法删除', SKU_NOT_FOUND: '规格不存在',
     LAST_SKU: '至少保留一个规格', INVALID_STATE: '当前状态不允许该操作',
     SLUG_TAKEN: '该分类标识已被占用', SKU_CODE_TAKEN: '该规格编码已被占用',
+    ADDRESS_NOT_FOUND: '收货地址不存在', CART_EMPTY: '购物车是空的', CART_ITEM_NOT_FOUND: '购物车条目不存在',
+    ORDER_NOT_FOUND: '订单不存在', ORDER_ILLEGAL_TRANSITION: '订单状态不允许该操作',
+    INSUFFICIENT_STOCK: '库存不足', SKU_UNAVAILABLE: '该规格已下架或不可售',
   },
 } as const;

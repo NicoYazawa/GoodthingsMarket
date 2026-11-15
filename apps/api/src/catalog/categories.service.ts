@@ -84,11 +84,14 @@ export class CategoriesService {
     if (parentId === selfId) {
       throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'Category cannot be its own parent' });
     }
+    const seen = new Set<string>();
     let cursor: string | null = parent.parentId;
-    for (let hops = 0; cursor !== null && hops < 10; hops += 1) {
+    while (cursor !== null) {
       if (cursor === selfId) {
         throw new BadRequestException({ code: ErrorCodes.INVALID_STATE, message: 'Parent cycle detected' });
       }
+      if (seen.has(cursor)) break; // 数据层已有环（脏数据），不再上行，防死循环
+      seen.add(cursor);
       const next: Category | null = await this.repo.findById(cursor);
       cursor = next ? next.parentId : null;
     }

@@ -54,6 +54,10 @@ export const skuInputSchema = z.object({
 });
 export type SkuInput = z.infer<typeof skuInputSchema>;
 
+/** update 路径：带 id 表示更新既有 SKU（id 保持稳定，购物车引用不失效），不带 id 则新建 */
+export const skuInputWithIdSchema = skuInputSchema.extend({ id: z.string().optional() });
+export type SkuInputWithId = z.infer<typeof skuInputWithIdSchema>;
+
 export const imageInputSchema = z.object({
   url: z.string().url().max(500),
   sort: z.number().int().min(0).default(0),
@@ -76,7 +80,7 @@ const productPatchBase = z.object({
   descriptionI18n: I18nTextSchema,
   status: z.enum(['DRAFT', 'ON_SALE', 'OFF_SALE']),
   images: z.array(imageInputSchema),
-  skus: z.array(skuInputSchema).min(1),
+  skus: z.array(skuInputWithIdSchema).min(1),
 });
 export const updateProductSchema = productPatchBase
   .partial()

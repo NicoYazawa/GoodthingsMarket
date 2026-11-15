@@ -48,31 +48,49 @@ export class ProductsService {
   async update(id: string, input: UpdateProductInput): Promise<ProductPublic> {
     await this.requireProduct(id);
     if (input.categoryId) await this.requireCategory(input.categoryId);
-    const p = await this.prisma.$transaction(async (tx) => {
-      if (input.skus) {
-        await tx.productSku.deleteMany({ where: { productId: id } });
-        await tx.productSku.createMany({ data: input.skus.map((s) => ({ ...s, productId: id })) });
-      }
-      if (input.images) {
-        await tx.productImage.deleteMany({ where: { productId: id } });
-        await tx.productImage.createMany({ data: input.images.map((i) => ({ ...i, productId: id })) });
-      }
-      // 不变量与路径无关：任何把状态推到 ON_SALE 的写入都必须过有效 SKU 校验
-      if (input.status === 'ON_SALE') {
-        const skus = await tx.productSku.findMany({ where: { productId: id } });
-        assertSellable(skus);
-      }
-      return tx.product.update({
-        where: { id },
-        data: {
-          ...(input.categoryId ? { categoryId: input.categoryId } : {}),
-          ...(input.nameI18n ? { nameI18n: input.nameI18n as object } : {}),
-          ...(input.descriptionI18n ? { descriptionI18n: input.descriptionI18n as object } : {}),
-          ...(input.status ? { status: input.status } : {}),
-        },
-        include: { images: true, skus: true },
-      });
-    });
+    const p = await this.prisma
+      .$transaction(async (tx) => {
+        if (input.skus) {
+          // 衔接约束 1：按 id 对齐（带 id 更新、无 id 新建、缺省删除）——保持 SKU id 稳定，
+          // 否则 CartItem.skuId（FK=Restrict）引用的行被替换会抛 P2003
+          const existing = await tx.productSku.findMany({ where: { productId: id }, select: { id: true } });
+          const keepIds = input.skus.filter((s) => s.id).map((s) => s.id!);
+          const deleteIds = existing.map((e) => e.id).filter((sid) => !keepIds.includes(sid));
+          if (deleteIds.length > 0) {
+            // 衔接约束 2：删行前清理购物车引用，不给买家留死链
+            await tx.cartItem.deleteMany({ where: { skuId: { in: deleteIds } } });
+            await tx.productSku.deleteMany({ where: { id: { in: deleteIds } } });
+          }
+          for (const s of input.skus) {
+            const { id: skuId, ...data } = s;
+            if (skuId) {
+              await tx.productSku.update({ where: { id: skuId }, data });
+            } else {
+              await tx.productSku.create({ data: { ...data, productId: id } });
+            }
+          }
+        }
+        if (input.images) {
+          await tx.productImage.deleteMany({ where: { productId: id } });
+          await tx.productImage.createMany({ data: input.images.map((i) => ({ ...i, productId: id })) });
+        }
+        // 不变量与路径无关：任何把状态推到 ON_SALE 的写入都必须过有效 SKU 校验
+        if (input.status === 'ON_SALE') {
+          const skus = await tx.productSku.findMany({ where: { productId: id } });
+          assertSellable(skus);
+        }
+        return tx.product.update({
+          where: { id },
+          data: {
+            ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+            ...(input.nameI18n ? { nameI18n: input.nameI18n as object } : {}),
+            ...(input.descriptionI18n ? { descriptionI18n: input.descriptionI18n as object } : {}),
+            ...(input.status ? { status: input.status } : {}),
+          },
+          include: { images: true, skus: true },
+        });
+      })
+      .catch((e) => rethrowSkuCodeTaken(e)); // 衔接约束 3：事务内撞唯一约束同样映射
     return this.toPublic(p);
   }
 
@@ -107,7 +125,11 @@ export class ProductsService {
     if (p.skus.length <= 1) {
       throw new ConflictException({ code: ErrorCodes.LAST_SKU, message: 'Keep at least one SKU' });
     }
-    await this.prisma.productSku.delete({ where: { id: skuId } });
+    await this.prisma.$transaction(async (tx) => {
+      // 衔接约束 2：先清理购物车引用再删（CartItem.skuId FK=Restrict）
+      await tx.cartItem.deleteMany({ where: { skuId } });
+      await tx.productSku.delete({ where: { id: skuId } });
+    });
   }
 
   private async requireProduct(id: string) {
