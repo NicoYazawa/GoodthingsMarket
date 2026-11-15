@@ -32,13 +32,13 @@ describe('apiFetch', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       jsonResponse({ code: 'PRODUCT_NOT_FOUND', message: 'gone' }, 404),
     );
-    const err = await apiFetch('/products/x').catch((e) => e as ApiError);
+    const err = (await apiFetch('/products/x').catch((e: unknown) => e)) as ApiError;
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(404);
     expect(err.code).toBe('PRODUCT_NOT_FOUND');
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse('oops', 500));
-    const err2 = await apiFetch('/x').catch((e) => e as ApiError);
+    const err2 = (await apiFetch('/x').catch((e: unknown) => e)) as ApiError;
     expect(err2.code).toBe('INTERNAL_ERROR');
   });
 
@@ -52,7 +52,9 @@ describe('apiFetch', () => {
     expect(data.items).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     // refresh 之后的重试带上了新 token
-    const retryInit = fetchMock.mock.calls[2][1] as RequestInit;
+    const retryCall = fetchMock.mock.calls[2];
+    expect(retryCall).toBeDefined();
+    const retryInit = retryCall![1] as RequestInit;
     expect((retryInit.headers as Headers).get('Authorization')).toBe('Bearer fresh');
   });
 });
