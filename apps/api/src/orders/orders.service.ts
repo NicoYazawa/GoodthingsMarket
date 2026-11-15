@@ -23,7 +23,24 @@ export class OrdersService {
     if (!address) {
       throw new NotFoundException({ code: ErrorCodes.ADDRESS_NOT_FOUND, message: 'Address not found' });
     }
-    const order = await this.prisma.$transaction(async (tx) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const order = await this.createOrderTransaction(userId, input, address);
+        return toOrderDetail(order);
+      } catch (e) {
+        // 行为契约：orderNo 冲突重试一次（唯一可撞的是 orderNo 的 @unique）
+        if ((e as { code?: string }).code === 'P2002' && attempt === 0) continue;
+        throw e;
+      }
+    }
+  }
+
+  private async createOrderTransaction(
+    userId: string,
+    input: CreateOrderInput,
+    address: NonNullable<Awaited<ReturnType<PrismaService['address']['findFirst']>>>,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
       const skuIds = [...new Set(input.items.map((i) => i.skuId))];
       const skus = await tx.productSku.findMany({
         where: { id: { in: skuIds } },
@@ -77,6 +94,5 @@ export class OrdersService {
       await tx.cartItem.deleteMany({ where: { cart: { userId }, skuId: { in: skuIds } } });
       return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: { items: true, history: true } });
     });
-    return toOrderDetail(order);
   }
 }

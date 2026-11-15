@@ -2,7 +2,7 @@ import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/com
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ErrorEnvelopeFilter } from '../src/common/error-envelope.filter.js';
 import { validationExceptionFactory } from '../src/common/validation.js';
@@ -92,6 +92,32 @@ describe('orders', () => {
     expect(res.body.code).toBe(ErrorCodes.INSUFFICIENT_STOCK);
     expect(await prisma.order.count()).toBe(0);
     expect((await prisma.productSku.findUniqueOrThrow({ where: { id: 'sku-1' } })).stock).toBe(10);
+  });
+
+  it('orderNo 冲突重试一次后成功', async () => {
+    const token = await userToken();
+    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const addressId = await makeAddress(userId);
+    // 定格时钟用真实当前时刻（JWT iat 不落入未来），随机数首次命中预插冲突号，重试换号成功
+    const fixedNow = Date.now();
+    await prisma.order.create({
+      data: {
+        orderNo: `GM${fixedNow}5500`, userId, addressSnapshot: {}, totalAmount: 1, status: 'CANCELLED',
+      },
+    });
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(fixedNow);
+    const randSpy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.5).mockReturnValue(0.7);
+    try {
+      const res = await auth(request(app.getHttpServer()).post('/api/orders'), token).send({
+        addressId,
+        items: [{ skuId: 'sku-1', quantity: 1 }],
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.orderNo).not.toBe(`GM${fixedNow}5500`);
+    } finally {
+      nowSpy.mockRestore();
+      randSpy.mockRestore();
+    }
   });
 
   it('地址非本人 404；SKU 不可售 400', async () => {
