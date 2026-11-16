@@ -4,13 +4,13 @@
 
 | 包 | Lines | Statements | Functions | Branches | 阈值（lines/func/stmt/branches） |
 | --- | --- | --- | --- | --- | --- |
-| packages/shared | 99.66% | 99.66% | 83.33% | 100% | 80 / 80 / 80 / 70 |
+| packages/shared | 100% | 100% | 100% | 100% | 80 / 80 / 80 / 70 |
 | apps/api（排除 src/generated） | 92.42% | 92.42% | 96.58% | 85.2% | 80 / 80 / 80 / 70 |
 | apps/web | 87.98% | 86% | 83.5% | 76.12% | 80 / 80 / 80 / 70 |
 
 结论：三包 **Lines/Statements 均 > 80%**；API 与 shared 的 Functions > 80%；web Functions 83.5%。Branches 最低为 web 76.12%，仍高于阈值 70。
 
-未覆盖/低覆盖热点（后续可继续补）：
+测试规模：309 例（shared 90 / api 122 / web 97）。未覆盖/低覆盖热点（后续可继续补）：
 - `apps/api/src/payments/adapters/*`（Stripe 57% / Alipay 86%：真实 SDK 分支难以单测，e2e 用签名仿真覆盖关键路径）。
 - `apps/web` 的 `PlpPage`/`FilterSidebar`（UI 交互分支多，65%/31%）：可补筛选/分页交互用例。
 - `admin-analytics` 图表 SVG 在 jsdom 中不渲染（仅断言数据与容器）。
