@@ -86,6 +86,7 @@ export const enUS = {
     title: 'My Orders', sub: 'View, track and manage your orders', tabsLabel: 'Filter by order status',
     tabAll: 'All', tabPendingPayment: 'Pending Payment', tabPaid: 'To Ship', tabShipped: 'In Transit', tabCompleted: 'Completed', tabCancelled: 'Cancelled',
     statusPendingPayment: 'Pending Payment', statusPaid: 'To Ship', statusShipped: 'In Transit', statusCompleted: 'Completed',
+    logistics: 'Logistics', carrier: 'Carrier', trackingNo: 'Tracking number',
     statusCancelled: 'Cancelled', statusRefunding: 'Refunding', statusRefunded: 'Refunded',
     orderNo: 'Order No.', createdAt: 'Placed at',
     itemsCount_one: '{{count}} item', itemsCount_other: '{{count}} items',
@@ -144,6 +145,9 @@ export const enUS = {
     newCategory: 'New category', editCategory: 'Edit category', parentCategory: 'Parent category', rootCategory: 'Root level',
     slug: 'slug', sort: 'Sort', delete: 'Delete', deleteCategoryConfirm: 'Delete this category?',
     categoryCreated: 'Category created', categoryUpdated: 'Category updated', categoryDeleted: 'Category deleted',
+    ordersTitle: 'Orders', ordersSub: 'View all orders and ship them', orderNoSearch: 'Search by order number', viewDetail: 'View', filteredBy: 'Filter', backToOrders: 'Back to orders',
+    shipTitle: 'Ship order', trackingNo: 'Tracking number', carrier: 'Carrier', ship: 'Ship', shipping: 'Shipping…', shippedSuccess: 'Order shipped', shipFormInvalid: 'Please enter the tracking number',
+    shipHint: 'Only PAID orders can be shipped', addressUnavailable: 'Address unavailable',
   },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',

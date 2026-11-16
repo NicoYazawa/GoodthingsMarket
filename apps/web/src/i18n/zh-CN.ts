@@ -86,6 +86,7 @@ export const zhCN = {
     title: '我的订单', sub: '查看、追踪与管理你的每一笔订单', tabsLabel: '订单状态筛选',
     tabAll: '全部', tabPendingPayment: '待付款', tabPaid: '待发货', tabShipped: '待收货', tabCompleted: '已完成', tabCancelled: '已取消',
     statusPendingPayment: '待付款', statusPaid: '待发货', statusShipped: '待收货', statusCompleted: '已完成',
+    logistics: '物流信息', carrier: '承运商', trackingNo: '物流单号',
     statusCancelled: '已取消', statusRefunding: '退款中', statusRefunded: '已退款',
     orderNo: '订单号', createdAt: '下单时间',
     itemsCount_one: '共 {{count}} 件商品', itemsCount_other: '共 {{count}} 件商品',
@@ -144,6 +145,9 @@ export const zhCN = {
     newCategory: '新增分类', editCategory: '编辑分类', parentCategory: '上级分类', rootCategory: '设为根级',
     slug: 'slug', sort: '排序', delete: '删除', deleteCategoryConfirm: '确认删除该分类？',
     categoryCreated: '分类已创建', categoryUpdated: '分类已更新', categoryDeleted: '分类已删除',
+    ordersTitle: '订单管理', ordersSub: '查看全量订单并发货', orderNoSearch: '按订单号搜索', viewDetail: '查看详情', filteredBy: '筛选', backToOrders: '返回订单列表',
+    shipTitle: '发货', trackingNo: '物流单号', carrier: '承运商', ship: '确认发货', shipping: '发货中…', shippedSuccess: '发货成功', shipFormInvalid: '请填写物流单号',
+    shipHint: '仅待发货（PAID）订单可发货', addressUnavailable: '地址信息不可用',
   },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',

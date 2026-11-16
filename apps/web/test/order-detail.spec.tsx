@@ -262,6 +262,15 @@ describe('OrderDetailPage', () => {
     renderDetail('/orders/o1?paid=1');
     expect(await screen.findByText(/支付成功，订单已更新/)).toBeInTheDocument();
   });
+  it('已发货订单展示物流信息（承运商 + 单号）', async () => {
+    mockFetch({
+      '/api/orders/o1': () =>
+        json({ ...ORDER, status: 'SHIPPED', trackingNo: 'SF123456', carrier: '顺丰', cancelDeadline: null }),
+    });
+    renderDetail();
+    expect(await screen.findByText('物流信息')).toBeInTheDocument();
+    expect(screen.getByText('顺丰 · SF123456')).toBeInTheDocument();
+  });
 });
 
 describe('order helpers', () => {

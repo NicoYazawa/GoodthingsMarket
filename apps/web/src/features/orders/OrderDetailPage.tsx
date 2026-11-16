@@ -129,6 +129,15 @@ export function OrderDetailPage() {
         <span className="text-xs text-ink-3">{formatDateTime(detail.createdAt, i18n.language)}</span>
       </div>
 
+      {detail.trackingNo && (
+        <section className="rounded-box border border-line bg-card p-5">
+          <h2 className="text-sm font-semibold text-ink">{t('orders.logistics')}</h2>
+          <p className="mt-2 text-sm text-ink-2">
+            {detail.carrier ? `${detail.carrier} · ` : ''}
+            {detail.trackingNo}
+          </p>
+        </section>
+      )}
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <div className="space-y-4">
           {address && (
