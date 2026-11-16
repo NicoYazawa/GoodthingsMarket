@@ -102,8 +102,8 @@ export const zhCN = {
     subCancelled: '订单已取消，如需购买可重新下单',
     stepPlaced: '提交订单', stepPaid: '支付成功', stepShipped: '商品发货', stepDone: '确认收货', stepCancelled: '订单已取消',
     payNow: '去支付', paySoon: '支付功能将在里程碑 4 开放',
-    cancel: '取消订单', cancelConfirm: '确定要取消该订单吗？', cancelSuccess: '订单已取消', cancelFailed: '取消失败',
-    confirmReceipt: '确认收货', receiveConfirm: '确认已收到商品吗？', receiveSuccess: '已确认收货', receiveFailed: '操作失败',
+    cancel: '取消订单', cancelConfirm: '确定要取消该订单吗？', cancelSuccess: '订单已取消',
+    confirmReceipt: '确认收货', receiveConfirm: '确认已收到商品吗？', receiveSuccess: '已确认收货',
     detailLoadFailed: '订单详情加载失败，请稍后重试',
   },
   footer: {

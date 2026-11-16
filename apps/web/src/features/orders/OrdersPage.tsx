@@ -87,69 +87,78 @@ export function OrdersPage() {
           title={t('orders.loadFailed')}
           action={<Button onClick={() => void orders.refetch()}>{t('common.retry')}</Button>}
         />
-      ) : items.length === 0 ? (
-        <EmptyState title={t('orders.empty')} description={t('orders.emptySub')} />
       ) : (
-        <>
-          <ul className="space-y-4">
-            {items.map((order) => (
-              <li key={order.id} className="rounded-box border border-line bg-card p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
-                  <div className="flex flex-wrap items-center gap-3 text-sm">
-                    <span className="text-ink-3">
-                      {t('orders.orderNo')}：<b className="num text-ink">{order.orderNo}</b>
-                    </span>
-                    <span className="text-xs text-ink-3">{formatDateTime(order.createdAt, i18n.language)}</span>
-                  </div>
-                  <OrderStatusBadge status={order.status} />
-                </div>
-
-                <div className="mt-3 space-y-2">
-                  {order.items.map((item) => (
-                    <div key={item.id} className="flex items-center gap-3 text-sm">
-                      <span className="h-12 w-10 shrink-0 overflow-hidden rounded-card bg-line-soft">
-                        {item.imageUrlSnapshot ? (
-                          <img
-                            src={item.imageUrlSnapshot}
-                            alt={item.productNameSnapshot}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="flex h-full items-center justify-center text-lg" aria-hidden>
-                            🛍️
-                          </span>
-                        )}
+        <div className="space-y-6">
+          {items.length === 0 ? (
+            <EmptyState title={t('orders.empty')} description={t('orders.emptySub')} />
+          ) : (
+            <ul className="space-y-4">
+              {items.map((order) => (
+                <li key={order.id} className="rounded-box border border-line bg-card p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                      <span className="text-ink-3">
+                        {t('orders.orderNo')}: <b className="num text-ink">{order.orderNo}</b>
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 font-medium text-ink">{item.productNameSnapshot}</span>
-                        <span className="block text-xs text-ink-3">
-                          {item.skuSpecSnapshot} × {item.quantity}
-                        </span>
+                      <span className="text-xs text-ink-3">
+                        {t('orders.createdAt')}: {formatDateTime(order.createdAt, i18n.language)}
                       </span>
-                      <Price value={item.priceSnapshot * item.quantity} />
                     </div>
-                  ))}
-                </div>
+                    <OrderStatusBadge status={order.status} />
+                  </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-sm">
-                  <span className="text-ink-3">{t('orders.itemsCount', { count: order.items.reduce((sum, item) => sum + item.quantity, 0) })}</span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-ink-2">{t('orders.total')}</span>
-                    <Price value={order.totalAmount} />
-                    <Link to={`/orders/${order.id}`} className="font-medium text-brand hover:underline">
-                      {t('orders.detail')}
-                    </Link>
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(total / LIMIT)}
-            onChange={(nextPage) => updateParams({ page: String(nextPage) })}
-          />
-        </>
+                  <div className="mt-3 space-y-2">
+                    {order.items.map((item) => (
+                      <div key={item.id} className="flex items-center gap-3 text-sm">
+                        <span className="h-12 w-10 shrink-0 overflow-hidden rounded-card bg-line-soft">
+                          {item.imageUrlSnapshot ? (
+                            <img
+                              src={item.imageUrlSnapshot}
+                              alt={item.productNameSnapshot}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-full items-center justify-center text-lg" aria-hidden>
+                              🛍️
+                            </span>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-1 font-medium text-ink">{item.productNameSnapshot}</span>
+                          <span className="block text-xs text-ink-3">
+                            {item.skuSpecSnapshot} × {item.quantity}
+                          </span>
+                        </span>
+                        <Price value={item.priceSnapshot * item.quantity} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-sm">
+                    <span className="text-ink-3">
+                      {t('orders.itemsCount', { count: order.items.reduce((sum, item) => sum + item.quantity, 0) })}
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-ink-2">{t('orders.total')}</span>
+                      <Price value={order.totalAmount} />
+                      <Link to={`/orders/${order.id}`} className="font-medium text-brand hover:underline">
+                        {t('orders.detail')}
+                      </Link>
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* 分页独立于结果渲染：越界 page / 取消后列表缩短时仍可返回 */}
+          {total > 0 && (
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(total / LIMIT)}
+              onChange={(nextPage) => updateParams({ page: String(nextPage) })}
+            />
+          )}
+        </div>
       )}
     </div>
   );

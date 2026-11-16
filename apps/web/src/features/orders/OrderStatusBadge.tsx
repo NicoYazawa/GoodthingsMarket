@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ORDER_STATUSES, type OrderStatus } from '@gm/shared';
+import type { OrderStatus } from '@gm/shared';
 import { Badge } from '../../components/ui/Badge.js';
 
 const TONES: Record<OrderStatus, 'amber' | 'blue' | 'green' | 'gray'> = {
@@ -21,9 +21,6 @@ const LABEL_KEYS: Record<OrderStatus, string> = {
   REFUNDING: 'orders.statusRefunding',
   REFUNDED: 'orders.statusRefunded',
 };
-
-// 编译期兜底：ORDER_STATUSES 增删时提醒补映射
-void ORDER_STATUSES;
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { t } = useTranslation();

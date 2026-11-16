@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrderDetailPage } from '../src/features/orders/OrderDetailPage.js';
+import { parseAddressSnapshot } from '../src/features/orders/address-snapshot.js';
+import { formatDateTime } from '../src/lib/format.js';
 import { AuthProvider } from '../src/auth/AuthProvider.js';
 import { ToastProvider } from '../src/components/ui/Toast.js';
 
@@ -161,5 +163,61 @@ describe('OrderDetailPage', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /确认收货/ }));
     await waitFor(() => expect(screen.getByText('已确认收货')).toBeInTheDocument());
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/confirm-receipt'))).toBe(true);
+  });
+
+  it('取消失败（409 非法迁移）→ 共享词典错误 toast 并重取详情', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      if (url.includes('/api/orders/o1/cancel')) return json({ code: 'ORDER_ILLEGAL_TRANSITION', message: 'bad' }, 409);
+      return json(ORDER);
+    });
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    await userEvent.setup().click(screen.getByRole('button', { name: /取消订单/ }));
+    expect(await screen.findByText('订单状态不允许该操作')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.filter(([input]) => String(input).endsWith('/api/orders/o1')).length,
+      ).toBeGreaterThan(1),
+    );
+  });
+
+  it('取消弹窗点「取消」→ 不发 POST', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fetchMock = mockFetch();
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    await userEvent.setup().click(screen.getByRole('button', { name: /取消订单/ }));
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/orders/o1/cancel'))).toBe(false);
+  });
+
+  it('PAID 状态无操作按钮（动作只由状态驱动）', async () => {
+    const paid = { ...ORDER, status: 'PAID', cancelDeadline: null };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      return json(paid);
+    });
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    expect(screen.queryByRole('button', { name: /取消订单/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /确认收货/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /去支付/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('order helpers', () => {
+  it('parseAddressSnapshot 对畸形值安全降级；formatDateTime 非法 ISO 回退原值', () => {
+    expect(parseAddressSnapshot(null)).toBeNull();
+    expect(parseAddressSnapshot('x')).toBeNull();
+    expect(parseAddressSnapshot([])).toBeNull();
+    const parsed = parseAddressSnapshot({ receiverName: '张三', phone: 123 });
+    expect(parsed?.receiverName).toBe('张三');
+    expect(parsed?.phone).toBeUndefined();
+    expect(formatDateTime('not-a-date', 'zh-CN')).toBe('not-a-date');
   });
 });

@@ -1,8 +1,10 @@
 import { Link, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatus } from '@gm/shared';
 import { ApiError } from '../../api/client.js';
 import { useCancelOrder, useConfirmReceipt, useOrder } from '../../api/orders.js';
+import { queryKeys } from '../../api/query-keys.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Price } from '../../components/ui/Price.js';
@@ -28,6 +30,7 @@ export function OrderDetailPage() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const order = useOrder(id);
   const cancel = useCancelOrder();
   const receive = useConfirmReceipt();
@@ -35,6 +38,8 @@ export function OrderDetailPage() {
   function toastError(error: unknown) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
     toast.show(errorMessage(i18n.language, code), 'danger');
+    // 409（他处已变更）等失败后重新拉取，避免停留在过期状态
+    void queryClient.invalidateQueries({ queryKey: queryKeys.order(id) });
   }
 
   if (order.isPending) {

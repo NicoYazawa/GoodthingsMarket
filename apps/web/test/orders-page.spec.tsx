@@ -98,4 +98,12 @@ describe('OrdersPage', () => {
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/orders'));
     expect(await screen.findByText('GM202611160001')).toBeInTheDocument();
   });
+
+  it('非法 status 参数被忽略（请求不带 status）', async () => {
+    const fetchMock = mockFetch();
+    renderOrders('/orders?status=NOPE');
+    await screen.findByText('GM202611160001');
+    const orderCalls = fetchMock.mock.calls.map(([input]) => String(input)).filter((url) => url.includes('/api/orders'));
+    expect(orderCalls.some((url) => url.includes('status='))).toBe(false);
+  });
 });

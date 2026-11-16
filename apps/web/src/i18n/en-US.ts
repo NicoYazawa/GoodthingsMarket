@@ -102,8 +102,8 @@ export const enUS = {
     subCancelled: 'Order cancelled — you can re-order anytime',
     stepPlaced: 'Order placed', stepPaid: 'Paid', stepShipped: 'Shipped', stepDone: 'Received', stepCancelled: 'Cancelled',
     payNow: 'Pay Now', paySoon: 'Payment arrives in milestone 4',
-    cancel: 'Cancel Order', cancelConfirm: 'Cancel this order?', cancelSuccess: 'Order cancelled', cancelFailed: 'Failed to cancel',
-    confirmReceipt: 'Confirm Receipt', receiveConfirm: 'Confirm you received the items?', receiveSuccess: 'Receipt confirmed', receiveFailed: 'Action failed',
+    cancel: 'Cancel Order', cancelConfirm: 'Cancel this order?', cancelSuccess: 'Order cancelled',
+    confirmReceipt: 'Confirm Receipt', receiveConfirm: 'Confirm you received the items?', receiveSuccess: 'Receipt confirmed',
     detailLoadFailed: 'Failed to load order detail, please retry',
   },
   footer: {
