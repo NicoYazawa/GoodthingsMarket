@@ -74,6 +74,15 @@ export const enUS = {
     securityTitle: 'Account Security', email: 'Login email', logout: 'Sign out',
     formTitleCreate: 'Add shipping address', formTitleEdit: 'Edit shipping address', fieldInvalid: 'Enter a valid value',
   },
+  checkout: {
+    title: 'Confirm Order', stepsLabel: 'Checkout steps', stepConfirm: 'Confirm Order', stepPay: 'Payment', stepDone: 'Done',
+    address: 'Shipping Address', addAddress: 'Add new address', noAddress: 'No shipping address yet, please add one',
+    goods: 'Items', goodsAmount: 'Items total', shipping: 'Shipping', freeShipping: 'Free', payable: 'Total payable',
+    submit: 'Submit Order', submitting: 'Submitting…', submitted: 'Order placed',
+    emptyCart: 'Your cart is empty, cannot checkout', goShopping: 'Go shopping',
+    loadFailed: 'Failed to load checkout information, please retry',
+    deadlineHint: 'Please complete payment within 30 minutes, otherwise the order is cancelled automatically',
+  },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
     guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',

@@ -74,6 +74,15 @@ export const zhCN = {
     securityTitle: '账号安全', email: '登录邮箱', logout: '退出登录',
     formTitleCreate: '添加收货地址', formTitleEdit: '编辑收货地址', fieldInvalid: '请填写有效内容',
   },
+  checkout: {
+    title: '确认订单', stepsLabel: '结算步骤', stepConfirm: '确认订单', stepPay: '支付', stepDone: '完成',
+    address: '收货地址', addAddress: '添加新地址', noAddress: '还没有收货地址，请先添加',
+    goods: '商品清单', goodsAmount: '商品金额', shipping: '运费', freeShipping: '免运费', payable: '应付',
+    submit: '提交订单', submitting: '提交中…', submitted: '订单已提交',
+    emptyCart: '购物车是空的，无法结算', goShopping: '去逛逛',
+    loadFailed: '结算信息加载失败，请稍后重试',
+    deadlineHint: '订单提交后请在 30 分钟内完成支付，超时自动取消',
+  },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
     guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',

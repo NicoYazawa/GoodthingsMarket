@@ -8,6 +8,7 @@ import { RegisterPage } from './features/auth/RegisterPage.js';
 import { ProtectedRoute } from './features/auth/ProtectedRoute.js';
 import { CartPage } from './features/cart/CartPage.js';
 import { AccountPage } from './features/account/AccountPage.js';
+import { CheckoutPage } from './features/checkout/CheckoutPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
 
 export function AppRoutes() {
@@ -32,6 +33,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <AccountPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <CheckoutPage />
             </ProtectedRoute>
           }
         />
