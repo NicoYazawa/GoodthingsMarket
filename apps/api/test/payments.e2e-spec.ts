@@ -1,6 +1,7 @@
 import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
+import { generateKeyPairSync, sign as rsaSign } from 'node:crypto';
 import request from 'supertest';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -13,10 +14,22 @@ import { createTestPrisma, resetDb } from './db.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 
 const STRIPE_WEBHOOK_SECRET = 'whsec_test_secret_for_unit_tests';
+const ALIPAY_APP_ID = '2021000000000000';
+const { publicKey: ALIPAY_PUBLIC_KEY, privateKey: ALIPAY_PRIVATE_KEY } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+
 process.env.APP_PUBLIC_URL = 'http://localhost:5173';
 process.env.STRIPE_SECRET_KEY = 'sk_test_dummy_key_for_tests';
 process.env.STRIPE_WEBHOOK_SECRET = STRIPE_WEBHOOK_SECRET;
 process.env.STRIPE_CURRENCY = 'cny';
+process.env.ALIPAY_APP_ID = ALIPAY_APP_ID;
+process.env.ALIPAY_PRIVATE_KEY = ALIPAY_PRIVATE_KEY;
+process.env.ALIPAY_PUBLIC_KEY = ALIPAY_PUBLIC_KEY;
+process.env.ALIPAY_GATEWAY = 'https://openapi-sandbox.dl.alipaydev.com/gateway.do';
+delete process.env.ALIPAY_NOTIFY_URL;
 
 const fakeAdapter: PaymentProviderAdapter = {
   name: 'ALIPAY',
@@ -156,7 +169,7 @@ describe('payments: create endpoint', () => {
   });
 });
 
-describe('payments: stripe webhook', () => {
+describe('payments: real adapters (stripe + alipay)', () => {
   let app: INestApplication;
   const prisma: PrismaClient = createTestPrisma();
   let api: ReturnType<typeof helpers>;
@@ -256,5 +269,82 @@ describe('payments: stripe webhook', () => {
     const missing = await postWebhook(unknown, sig3);
     expect(missing.status).toBe(400);
     expect(missing.body.code).toBe('PAYMENT_NOT_FOUND');
+  });
+
+  // ---------- 支付宝（真实 adapter，凭证为测试自生成 RSA 密钥对） ----------
+
+  /** 复刻支付宝 RSA2 通知签名：剔 sign/sign_type/空值，key 字典序，k=v& 连接，RSA-SHA256。 */
+  function signAlipayParams(params: Record<string, string>, privateKey: string): string {
+    const content = Object.keys(params)
+      .filter((key) => key !== 'sign' && key !== 'sign_type' && params[key] !== '')
+      .sort()
+      .map((key) => `${key}=${params[key]}`)
+      .join('&');
+    return rsaSign('RSA-SHA256', Buffer.from(content, 'utf8'), privateKey).toString('base64');
+  }
+
+  function alipayNotify(paymentId: string, amount = '399.00'): Record<string, string> {
+    const params: Record<string, string> = {
+      app_id: ALIPAY_APP_ID,
+      charset: 'utf-8',
+      trade_no: '2026111622001400000000000001',
+      out_trade_no: paymentId,
+      trade_status: 'TRADE_SUCCESS',
+      total_amount: amount,
+      sign_type: 'RSA2',
+      notify_time: '2026-11-16 18:00:00',
+    };
+    params.sign = signAlipayParams(params, ALIPAY_PRIVATE_KEY);
+    return params;
+  }
+
+  async function createAlipayPending(token: string): Promise<{ orderId: string; paymentId: string }> {
+    const orderId = await api.createOrder(token);
+    const res = await api.auth(request(api.server()).post(`/api/orders/${orderId}/payments`), token).send({ provider: 'ALIPAY' });
+    expect(res.status).toBe(201);
+    return { orderId, paymentId: res.body.paymentId };
+  }
+
+  it('支付宝 page.pay：返回带 sign 的沙箱网关 URL', async () => {
+    const token = await api.userToken();
+    const orderId = await api.createOrder(token);
+    const res = await api.auth(request(api.server()).post(`/api/orders/${orderId}/payments`), token).send({ provider: 'ALIPAY' });
+    expect(res.status).toBe(201);
+    expect(res.body.payUrl).toContain('openapi-sandbox.dl.alipaydev.com/gateway.do');
+    expect(res.body.payUrl).toContain('sign=');
+    expect(decodeURIComponent(res.body.payUrl)).toContain('method=alipay.trade.page.pay');
+  });
+
+  it('支付宝 notify：验签通过 → Payment SUCCESS + 订单 PAID；重复 notify 幂等', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await createAlipayPending(token);
+    const params = alipayNotify(paymentId);
+
+    const first = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(params);
+    expect(first.status).toBe(200);
+    expect(first.text).toBe('success');
+    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+    expect(payment.status).toBe('SUCCESS');
+    expect(payment.externalTradeNo).toBe('2026111622001400000000000001');
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PAID');
+
+    const again = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(params);
+    expect(again.text).toBe('success');
+  });
+
+  it('支付宝 notify：签名错误/金额不符 → failure 且不落账', async () => {
+    const token = await api.userToken();
+    const { paymentId } = await createAlipayPending(token);
+
+    const tampered = alipayNotify(paymentId);
+    tampered.sign = 'AAAA';
+    const bad = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(tampered);
+    expect(bad.text).toBe('failure');
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
+
+    const wrongAmount = alipayNotify(paymentId, '1.00');
+    const mismatch = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(wrongAmount);
+    expect(mismatch.text).toBe('failure');
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
   });
 });
