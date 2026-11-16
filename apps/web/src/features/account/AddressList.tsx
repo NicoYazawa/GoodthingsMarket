@@ -7,9 +7,11 @@ export interface AddressListProps {
   addresses: AddressPublic[];
   onEdit: (address: AddressPublic) => void;
   onDelete: (address: AddressPublic) => void;
+  /** 删除请求进行中：禁用操作防重复提交 */
+  busy?: boolean;
 }
 
-export function AddressList({ addresses, onEdit, onDelete }: AddressListProps) {
+export function AddressList({ addresses, onEdit, onDelete, busy }: AddressListProps) {
   const { t } = useTranslation();
   if (addresses.length === 0) {
     return <EmptyState title={t('account.empty')} description={t('account.emptySub')} />;
@@ -32,12 +34,13 @@ export function AddressList({ addresses, onEdit, onDelete }: AddressListProps) {
               </p>
             </div>
             <div className="flex shrink-0 gap-3">
-              <button type="button" className="text-sm text-brand" onClick={() => onEdit(address)}>
+              <button type="button" className="text-sm text-brand disabled:opacity-40" disabled={busy} onClick={() => onEdit(address)}>
                 {t('account.edit')}
               </button>
               <button
                 type="button"
-                className="text-sm text-ink-3 hover:text-danger"
+                className="text-sm text-ink-3 hover:text-danger disabled:opacity-40"
+                disabled={busy}
                 onClick={() => onDelete(address)}
               >
                 {t('account.delete')}

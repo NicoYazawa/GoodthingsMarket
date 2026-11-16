@@ -25,12 +25,12 @@ export function CheckoutPage() {
   const [addressId, setAddressId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
-  // 地址加载后默认选中默认地址（或第一条）
+  // 地址列表变化时校正选择：已选地址被删除/失效则回退到默认地址或第一条
   useEffect(() => {
-    if (addressId) return;
     const list = addresses.data ?? [];
+    if (addressId && list.some((address) => address.id === addressId)) return;
     const preferred = list.find((address) => address.isDefault) ?? list[0];
-    if (preferred) setAddressId(preferred.id);
+    setAddressId(preferred?.id ?? null);
   }, [addresses.data, addressId]);
 
   if (cart.isPending || addresses.isPending) {
@@ -123,6 +123,7 @@ export function CheckoutPage() {
           totalAmount={cart.data.totalAmount}
           canSubmit={Boolean(selectedAddress) && !createOrder.isPending}
           submitting={createOrder.isPending}
+          missingAddress={!selectedAddress}
           onSubmit={submit}
         />
       </div>

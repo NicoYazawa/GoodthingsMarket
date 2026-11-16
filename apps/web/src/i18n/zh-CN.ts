@@ -61,7 +61,7 @@ export const zhCN = {
     loadFailed: '商品加载失败，请稍后重试',
   },
   account: {
-    title: '个人中心',
+    title: '个人中心', profile: '账号信息',
     menuOrders: '我的订单', menuAddress: '收货地址', menuFavorites: '收藏夹', menuSecurity: '账号安全',
     addressTitle: '收货地址', addressSub: '管理你的收货信息', addAddress: '添加新地址',
     edit: '编辑', delete: '删除', default: '默认', setDefault: '设为默认地址',
@@ -75,7 +75,7 @@ export const zhCN = {
   },
   checkout: {
     title: '确认订单', stepsLabel: '结算步骤', stepConfirm: '确认订单', stepPay: '支付', stepDone: '完成',
-    address: '收货地址', addAddress: '添加新地址', noAddress: '还没有收货地址，请先添加',
+    address: '收货地址', addAddress: '添加新地址', noAddress: '还没有收货地址，请先添加', addressRequired: '请先选择收货地址',
     goods: '商品清单', goodsAmount: '商品金额', shipping: '运费', freeShipping: '免运费', payable: '应付',
     submit: '提交订单', submitting: '提交中…', submitted: '订单已提交',
     emptyCart: '购物车是空的，无法结算', goShopping: '去逛逛',

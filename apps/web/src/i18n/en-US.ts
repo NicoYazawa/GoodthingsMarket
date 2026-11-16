@@ -61,7 +61,7 @@ export const enUS = {
     loadFailed: 'Failed to load product, please retry',
   },
   account: {
-    title: 'My Account',
+    title: 'My Account', profile: 'Account info',
     menuOrders: 'My Orders', menuAddress: 'Shipping Address', menuFavorites: 'Favorites', menuSecurity: 'Account Security',
     addressTitle: 'Shipping Addresses', addressSub: 'Manage your shipping information', addAddress: 'Add new address',
     edit: 'Edit', delete: 'Delete', default: 'Default', setDefault: 'Set as default',
@@ -75,7 +75,7 @@ export const enUS = {
   },
   checkout: {
     title: 'Confirm Order', stepsLabel: 'Checkout steps', stepConfirm: 'Confirm Order', stepPay: 'Payment', stepDone: 'Done',
-    address: 'Shipping Address', addAddress: 'Add new address', noAddress: 'No shipping address yet, please add one',
+    address: 'Shipping Address', addAddress: 'Add new address', noAddress: 'No shipping address yet, please add one', addressRequired: 'Please select a shipping address',
     goods: 'Items', goodsAmount: 'Items total', shipping: 'Shipping', freeShipping: 'Free', payable: 'Total payable',
     submit: 'Submit Order', submitting: 'Submitting…', submitted: 'Order placed',
     emptyCart: 'Your cart is empty, cannot checkout', goShopping: 'Go shopping',

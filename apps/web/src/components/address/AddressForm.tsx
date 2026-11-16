@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import type { Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,6 +23,18 @@ export function AddressForm({ initial, onClose, onSaved }: AddressFormProps) {
   const toast = useToast();
   const create = useCreateAddress();
   const update = useUpdateAddress();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // 弹层可访问性：打开时聚焦第一个输入；Escape 关闭
+  useEffect(() => {
+    dialogRef.current?.querySelector<HTMLInputElement>('input')?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const { register, handleSubmit, formState } = useForm<CreateAddressInput>({
     resolver: zodResolver(createAddressSchema) as Resolver<CreateAddressInput>,
     defaultValues: initial
@@ -57,6 +70,7 @@ export function AddressForm({ initial, onClose, onSaved }: AddressFormProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}

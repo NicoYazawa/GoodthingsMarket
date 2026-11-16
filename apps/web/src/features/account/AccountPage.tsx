@@ -39,6 +39,7 @@ export function AccountPage() {
   }
 
   function handleDelete(address: AddressPublic) {
+    if (remove.isPending) return;
     if (!window.confirm(t('account.deleteConfirm'))) return;
     remove.mutate(address.id, {
       onSuccess: () => toast.show(t('account.deleted')),
@@ -53,6 +54,7 @@ export function AccountPage() {
     <div className="grid gap-8 md:grid-cols-[260px_1fr]">
       <aside className="space-y-6">
         <div className="rounded-box border border-line bg-card p-5 text-center">
+          <h2 className="sr-only">{t('account.profile')}</h2>
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft text-2xl font-bold text-brand">
             {user?.name.slice(0, 1) ?? '·'}
           </div>
@@ -105,7 +107,7 @@ export function AccountPage() {
             action={<Button onClick={() => void addresses.refetch()}>{t('common.retry')}</Button>}
           />
         ) : (
-          <AddressList addresses={addresses.data ?? []} onEdit={openEdit} onDelete={handleDelete} />
+          <AddressList addresses={addresses.data ?? []} onEdit={openEdit} onDelete={handleDelete} busy={remove.isPending} />
         )}
 
         <section id="account-security" className="rounded-box border border-line bg-card p-5">

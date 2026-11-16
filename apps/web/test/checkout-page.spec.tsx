@@ -18,6 +18,17 @@ const ADDRESS = {
   detail: '文一西路 100 号',
   isDefault: true,
 };
+// 列表里非默认地址排在前面：用于验证「优先选默认地址」而不是简单取第一条
+const ADDRESS2 = {
+  id: 'a2',
+  receiverName: '李四',
+  phone: '13900139000',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  detail: '文一西路 200 号',
+  isDefault: false,
+};
 const CART = {
   items: [
     {
@@ -93,7 +104,7 @@ function mockFetch(extra: Record<string, () => Response> = {}) {
     const fragment = Object.keys(extra).find((key) => url.includes(key));
     if (fragment) return extra[fragment]!();
     if (url.includes('/api/cart')) return json(CART);
-    if (url.includes('/api/addresses')) return json([ADDRESS]);
+    if (url.includes('/api/addresses')) return json([ADDRESS2, ADDRESS]);
     return json({});
   });
   return { spy, calls };
@@ -120,14 +131,36 @@ function renderCheckout() {
 beforeEach(() => vi.restoreAllMocks());
 
 describe('CheckoutPage', () => {
-  it('默认地址自动选中；渲染商品清单与应付金额', async () => {
+  it('默认地址自动选中（即使列表里非默认地址在前）；渲染商品清单与应付金额', async () => {
     mockFetch();
     renderCheckout();
     expect(await screen.findByText(/文一西路 100 号/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /张三/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /李四/ })).not.toBeChecked();
     expect(screen.getByText('云感四件套')).toBeInTheDocument();
     expect(screen.getAllByText('798.00').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /提交订单/ })).toBeEnabled();
+  });
+
+  it('切换收货地址后提交：POST body 使用新地址', async () => {
+    const { calls } = mockFetch({ '/api/orders': () => json(ORDER, 201) });
+    renderCheckout();
+    await screen.findByText('云感四件套');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: /李四/ }));
+    await user.click(screen.getByRole('button', { name: /提交订单/ }));
+    await screen.findByText('ORDER DETAIL ROUTE');
+    const post = calls.find((call) => call.method === 'POST' && call.url.includes('/api/orders'));
+    expect(post?.body).toMatchObject({ addressId: 'a2' });
+  });
+
+  it('下单失败（库存不足）→ 共享词典错误 toast 且停留结算页', async () => {
+    mockFetch({ '/api/orders': () => json({ code: 'INSUFFICIENT_STOCK', message: 'no stock' }, 400) });
+    renderCheckout();
+    await screen.findByText('云感四件套');
+    await userEvent.setup().click(screen.getByRole('button', { name: /提交订单/ }));
+    expect(await screen.findByText('库存不足')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/checkout');
   });
 
   it('提交订单 POST /api/orders 并跳转订单详情', async () => {

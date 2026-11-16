@@ -6,10 +6,11 @@ export interface CheckoutSummaryProps {
   totalAmount: number;
   canSubmit: boolean;
   submitting: boolean;
+  missingAddress?: boolean;
   onSubmit: () => void;
 }
 
-export function CheckoutSummary({ totalAmount, canSubmit, submitting, onSubmit }: CheckoutSummaryProps) {
+export function CheckoutSummary({ totalAmount, canSubmit, submitting, missingAddress, onSubmit }: CheckoutSummaryProps) {
   const { t } = useTranslation();
   return (
     <aside className="h-fit rounded-box border border-line bg-card p-5 md:sticky md:top-[88px]">
@@ -34,6 +35,7 @@ export function CheckoutSummary({ totalAmount, canSubmit, submitting, onSubmit }
       <Button className="mt-5 w-full" disabled={!canSubmit} loading={submitting} onClick={onSubmit}>
         {submitting ? t('checkout.submitting') : t('checkout.submit')}
       </Button>
+      {missingAddress && <p className="mt-2 text-xs text-danger">{t('checkout.addressRequired')}</p>}
       <p className="mt-3 text-xs text-ink-3">{t('checkout.deadlineHint')}</p>
     </aside>
   );

@@ -133,6 +133,27 @@ describe('AccountPage', () => {
     });
   });
 
+  it('新增地址表单空提交 → 字段级错误，不发请求', async () => {
+    const { calls } = mockAddressApi([]);
+    renderAccount();
+    await screen.findByText(/还没有收货地址/);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /添加新地址/ }));
+    await user.click(screen.getByRole('button', { name: /保存/ }));
+    expect((await screen.findAllByText('请填写有效内容')).length).toBeGreaterThan(0);
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('删除确认取消 → 不发 DELETE 请求', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { calls } = mockAddressApi([address()]);
+    renderAccount();
+    await screen.findByText('张三');
+    await userEvent.setup().click(screen.getByRole('button', { name: /删除/ }));
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+    expect(screen.getByText('张三')).toBeInTheDocument();
+  });
+
   it('编辑与删除地址：PATCH / DELETE 调用并更新列表', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { calls } = mockAddressApi([address()]);
