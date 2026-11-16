@@ -347,4 +347,68 @@ describe('payments: real adapters (stripe + alipay)', () => {
     expect(mismatch.text).toBe('failure');
     expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
   });
+
+  it('并发重复 notify 只落账一次（订单仅一条 PAID 历史）', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await createAlipayPending(token);
+    const params = alipayNotify(paymentId);
+    const results = await Promise.all(
+      [0, 1, 2].map(() => request(api.server()).post('/api/payments/alipay/notify').type('form').send(params)),
+    );
+    for (const res of results) expect(res.text).toBe('success');
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { history: true } });
+    expect(order.history.filter((h) => h.toStatus === 'PAID')).toHaveLength(1);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('SUCCESS');
+  });
+
+  it('订单已取消后才收到成功回调：Payment 记录 SUCCESS，但不做非法状态迁移', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await createAlipayPending(token);
+    await api.auth(request(api.server()).post(`/api/orders/${orderId}/cancel`), token);
+    const res = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(alipayNotify(paymentId));
+    expect(res.text).toBe('success');
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('SUCCESS');
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(order.status).toBe('CANCELLED');
+  });
+});
+
+describe('payments: adapter failure', () => {
+  let app: INestApplication;
+  const prisma: PrismaClient = createTestPrisma();
+  let api: ReturnType<typeof helpers>;
+
+  const failingAdapter: PaymentProviderAdapter = {
+    name: 'ALIPAY',
+    async create() {
+      throw new Error('provider down');
+    },
+    async verifyCallback() {
+      throw new Error('not used');
+    },
+  };
+
+  beforeAll(async () => {
+    app = await buildApp([failingAdapter]);
+    api = helpers(app, prisma);
+  });
+  beforeEach(async () => {
+    await seedCatalog(prisma);
+  });
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  it('渠道创建失败 → 500 且 Payment 被标记 FAILED（不留孤儿 PENDING）', async () => {
+    const token = await api.userToken();
+    const orderId = await api.createOrder(token);
+    const res = await api
+      .auth(request(api.server()).post(`/api/orders/${orderId}/payments`), token)
+      .send({ provider: 'ALIPAY' });
+    expect(res.status).toBe(500);
+    const payments = await prisma.payment.findMany({ where: { orderId } });
+    expect(payments).toHaveLength(1);
+    expect(payments[0]?.status).toBe('FAILED');
+  });
 });
