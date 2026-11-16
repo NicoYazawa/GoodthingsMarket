@@ -1,6 +1,6 @@
 # GoodthingsMarket
 
-自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 4 —— 双支付（支付宝沙箱 + Stripe 测试模式）已接入，买家端「浏览 → 加购 → 下单 → 支付 → 订单」闭环打通；后端 M1–M3 与前端 M2/M3 均已就绪。
+自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 5 —— 管理后台全栈（商品/分类/SKU、订单管理、发货填物流单号）已接入，买家端「浏览 → 加购 → 下单 → 支付 → 发货 → 收货」闭环打通；M1–M4 已合并 master。
 设计文档：`docs/superpowers/specs/2026-11-12-goodthings-market-design.md`。
 
 ## 架构
@@ -104,6 +104,21 @@
 2. **支付宝**：`ngrok http 3000`，把公网地址填入 `ALIPAY_NOTIFY_URL`（如 `https://xxx.ngrok-free.app/api/payments/alipay/notify`）；前端支付页选「支付宝」，用沙箱买家账号在支付宝网关完成支付。
 3. 支付完成后浏览器回到 `/orders/:id?paid=1`，页面自动轮询订单状态并展示「支付成功」；订单详情/列表状态变为待发货。
 4. 回调幂等：对同一 session/notify 重复回调不会重复记账（可用 Stripe CLI 重放事件验证）。
+
+## 管理后台（里程碑 5）
+
+- 入口：<http://localhost:5173/admin>（需 ADMIN 账号：seed 提供 `admin@goodthings.market` / `Admin!2345678`）。
+- 页面：经营概览（真实计数）、商品管理（列表/筛选/上下架、新建/编辑含图片与 SKU 库存）、分类管理（树形增删改）、订单管理（状态筛选、详情、发货填物流单号）。
+- 发货规则：仅 `PAID` 订单可发货（`trackingNo` 必填、`carrier` 可选）；发货后订单变 `SHIPPED`，买家端订单详情展示物流信息；`SHIPPED` 满 7 天由后台扫描器自动 `COMPLETED`。
+- 数据看板（recharts）与 AI 导购归里程碑 6，当前为入口占位。
+
+管理端订单 API（均需 ADMIN）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | /api/admin/orders | 全量订单列表（`status`/`orderNo`/`page`/`limit`，含买家 name/email） |
+| GET | /api/admin/orders/:id | 订单详情（订单 + 买家公开信息） |
+| POST | /api/admin/orders/:id/ship | 发货（body `{ trackingNo, carrier? }`，`PAID → SHIPPED`；非法状态 409 `ORDER_ILLEGAL_TRANSITION`） |
 
 ## 测试
 
