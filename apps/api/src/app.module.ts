@@ -6,10 +6,11 @@ import { AddressesModule } from './addresses/addresses.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule, OrdersModule, PaymentsModule],
+  imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule, OrdersModule, PaymentsModule, EventsModule],
   controllers: [HealthController],
 })
 export class AppModule {}
