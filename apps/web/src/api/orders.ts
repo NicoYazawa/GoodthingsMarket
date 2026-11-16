@@ -1,7 +1,23 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { CreateOrderInput, OrderDetail } from '@gm/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CreateOrderInput, OrderDetail, OrderListItem, OrderListQuery } from '@gm/shared';
 import { apiFetchAuthed } from './client.js';
 import { queryKeys } from './query-keys.js';
+
+/** 我的订单列表（page/limit/status 过滤）。 */
+export function useOrders(params: OrderListQuery) {
+  const qs = new URLSearchParams();
+  qs.set('page', String(params.page));
+  qs.set('limit', String(params.limit));
+  if (params.status) qs.set('status', params.status);
+  return useQuery({
+    queryKey: queryKeys.orders(params),
+    queryFn: () =>
+      apiFetchAuthed<{ items: OrderListItem[]; total: number; page: number; limit: number }>(
+        `/orders?${qs.toString()}`,
+      ),
+    staleTime: 30_000,
+  });
+}
 
 /** 下单：服务端校验地址/库存并清理购物车对应条目。成功后同步订单缓存并失效购物车/列表。 */
 export function useCreateOrder() {

@@ -82,6 +82,17 @@ export const zhCN = {
     loadFailed: '结算信息加载失败，请稍后重试',
     deadlineHint: '订单提交后请在 30 分钟内完成支付，超时自动取消',
   },
+  orders: {
+    title: '我的订单', sub: '查看、追踪与管理你的每一笔订单', tabsLabel: '订单状态筛选',
+    tabAll: '全部', tabPendingPayment: '待付款', tabPaid: '待发货', tabShipped: '待收货', tabCompleted: '已完成', tabCancelled: '已取消',
+    statusPendingPayment: '待付款', statusPaid: '待发货', statusShipped: '待收货', statusCompleted: '已完成',
+    statusCancelled: '已取消', statusRefunding: '退款中', statusRefunded: '已退款',
+    orderNo: '订单号', createdAt: '下单时间',
+    itemsCount_one: '共 {{count}} 件商品', itemsCount_other: '共 {{count}} 件商品',
+    total: '合计', detail: '查看详情',
+    empty: '暂无相关订单', emptySub: '该状态下还没有订单', loadFailed: '订单加载失败，请稍后重试',
+    backToList: '返回订单列表',
+  },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
     guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',

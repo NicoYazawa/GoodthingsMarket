@@ -7,9 +7,9 @@ import { ProductCard } from '../../components/catalog/ProductCard.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Input } from '../../components/ui/Input.js';
+import { Pagination } from '../../components/ui/Pagination.js';
 import { Spinner } from '../../components/ui/Spinner.js';
 import { FilterSidebar } from './FilterSidebar.js';
-import { Pagination } from './Pagination.js';
 import { SearchTabs, type PlpTab } from './SearchTabs.js';
 import { SortBar, type SortKey } from './SortBar.js';
 

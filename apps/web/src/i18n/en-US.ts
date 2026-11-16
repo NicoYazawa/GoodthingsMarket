@@ -82,6 +82,17 @@ export const enUS = {
     loadFailed: 'Failed to load checkout information, please retry',
     deadlineHint: 'Please complete payment within 30 minutes, otherwise the order is cancelled automatically',
   },
+  orders: {
+    title: 'My Orders', sub: 'View, track and manage your orders', tabsLabel: 'Filter by order status',
+    tabAll: 'All', tabPendingPayment: 'Pending Payment', tabPaid: 'To Ship', tabShipped: 'In Transit', tabCompleted: 'Completed', tabCancelled: 'Cancelled',
+    statusPendingPayment: 'Pending Payment', statusPaid: 'To Ship', statusShipped: 'In Transit', statusCompleted: 'Completed',
+    statusCancelled: 'Cancelled', statusRefunding: 'Refunding', statusRefunded: 'Refunded',
+    orderNo: 'Order No.', createdAt: 'Placed at',
+    itemsCount_one: '{{count}} item', itemsCount_other: '{{count}} items',
+    total: 'Total', detail: 'Details',
+    empty: 'No orders here', emptySub: 'No orders under this status yet', loadFailed: 'Failed to load orders, please retry',
+    backToList: 'Back to orders',
+  },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
     guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',
