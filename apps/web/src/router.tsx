@@ -10,6 +10,7 @@ import { CartPage } from './features/cart/CartPage.js';
 import { AccountPage } from './features/account/AccountPage.js';
 import { CheckoutPage } from './features/checkout/CheckoutPage.js';
 import { OrdersPage } from './features/orders/OrdersPage.js';
+import { OrderDetailPage } from './features/orders/OrderDetailPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
 
 export function AppRoutes() {
@@ -50,6 +51,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:id"
+          element={
+            <ProtectedRoute>
+              <OrderDetailPage />
             </ProtectedRoute>
           }
         />

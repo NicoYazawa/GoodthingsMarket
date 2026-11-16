@@ -19,6 +19,16 @@ export function useOrders(params: OrderListQuery) {
   });
 }
 
+/** 订单详情（含条目快照与状态时间线）。 */
+export function useOrder(id: string) {
+  return useQuery({
+    queryKey: queryKeys.order(id),
+    queryFn: () => apiFetchAuthed<OrderDetail>(`/orders/${id}`),
+    enabled: id.length > 0,
+    staleTime: 30_000,
+  });
+}
+
 /** 下单：服务端校验地址/库存并清理购物车对应条目。成功后同步订单缓存并失效购物车/列表。 */
 export function useCreateOrder() {
   const queryClient = useQueryClient();

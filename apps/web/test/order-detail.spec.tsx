@@ -1,0 +1,85 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OrderDetailPage } from '../src/features/orders/OrderDetailPage.js';
+import { AuthProvider } from '../src/auth/AuthProvider.js';
+import { ToastProvider } from '../src/components/ui/Toast.js';
+
+const USER = { id: 'u1', email: 'a@b.com', name: 'A', role: 'CUSTOMER', createdAt: '2026-11-01T00:00:00.000Z' };
+
+const ORDER = {
+  id: 'o1',
+  orderNo: 'GM202611160001',
+  status: 'PENDING_PAYMENT',
+  totalAmount: 798,
+  addressSnapshot: { receiverName: '张三', phone: '13800138000', province: '浙江省', city: '杭州市', district: '西湖区', detail: '文一西路 100 号' },
+  createdAt: '2026-11-16T08:30:00.000Z',
+  paidAt: null,
+  shippedAt: null,
+  completedAt: null,
+  cancelDeadline: '2026-11-16T09:00:00.000Z',
+  items: [
+    {
+      id: 'oi1',
+      skuId: 's1',
+      productId: 'p1',
+      productNameSnapshot: '云感四件套',
+      skuSpecSnapshot: '奶油白/1.8m',
+      priceSnapshot: 399,
+      quantity: 2,
+      imageUrlSnapshot: null,
+    },
+  ],
+  history: [
+    { id: 'h1', fromStatus: null, toStatus: 'PENDING_PAYMENT', operator: 'USER', note: null, createdAt: '2026-11-16T08:30:00.000Z' },
+  ],
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+function mockFetch(overrides: Record<string, () => Response> = {}) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+    if (url.includes('/auth/me')) return json(USER);
+    const fragment = Object.keys(overrides).find((key) => url.includes(key));
+    if (fragment) return overrides[fragment]!();
+    return json(ORDER);
+  });
+}
+
+function renderDetail() {
+  return render(
+    <MemoryRouter initialEntries={['/orders/o1']}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AuthProvider>
+          <ToastProvider>
+            <Routes>
+              <Route path="/orders/:id" element={<OrderDetailPage />} />
+            </Routes>
+          </ToastProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => vi.restoreAllMocks());
+
+describe('OrderDetailPage', () => {
+  it('渲染单号/状态/地址/商品/金额/时间线/支付截止提示', async () => {
+    mockFetch();
+    renderDetail();
+    expect(await screen.findByText('GM202611160001')).toBeInTheDocument();
+    expect(screen.getAllByText('待付款').length).toBeGreaterThan(0);
+    expect(screen.getByText(/文一西路 100 号/)).toBeInTheDocument();
+    expect(screen.getByText('云感四件套')).toBeInTheDocument();
+    expect(screen.getByText(/奶油白\/1\.8m/)).toBeInTheDocument();
+    expect(screen.getAllByText('798.00').length).toBeGreaterThan(0);
+    expect(screen.getByText('提交订单')).toBeInTheDocument();
+    expect(screen.getByText(/前完成支付/)).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,148 @@
+import { Link, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { OrderStatus } from '@gm/shared';
+import { useOrder } from '../../api/orders.js';
+import { Button } from '../../components/ui/Button.js';
+import { EmptyState } from '../../components/ui/EmptyState.js';
+import { Price } from '../../components/ui/Price.js';
+import { Spinner } from '../../components/ui/Spinner.js';
+import { formatDateTime } from '../../lib/format.js';
+import { OrderStatusBadge } from './OrderStatusBadge.js';
+import { OrderTimeline } from './OrderTimeline.js';
+import { parseAddressSnapshot } from './address-snapshot.js';
+
+const SUBTITLE_KEYS: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: 'orders.subPendingPayment',
+  PAID: 'orders.subPaid',
+  SHIPPED: 'orders.subShipped',
+  COMPLETED: 'orders.subCompleted',
+  CANCELLED: 'orders.subCancelled',
+  REFUNDING: 'orders.subPendingPayment',
+  REFUNDED: 'orders.subCancelled',
+};
+
+export function OrderDetailPage() {
+  const { id = '' } = useParams();
+  const { t, i18n } = useTranslation();
+  const order = useOrder(id);
+
+  if (order.isPending) {
+    return (
+      <div className="flex justify-center py-24">
+        <Spinner />
+      </div>
+    );
+  }
+  if (order.isError || !order.data) {
+    return (
+      <EmptyState
+        title={t('orders.detailLoadFailed')}
+        action={<Button onClick={() => void order.refetch()}>{t('common.retry')}</Button>}
+      />
+    );
+  }
+
+  const detail = order.data;
+  const address = parseAddressSnapshot(detail.addressSnapshot);
+
+  return (
+    <div className="space-y-6">
+      <Link to="/orders" className="text-sm text-ink-2 hover:text-ink">
+        ← {t('orders.backToList')}
+      </Link>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="num text-xl font-bold text-ink">{detail.orderNo}</h1>
+            <OrderStatusBadge status={detail.status} />
+          </div>
+          <p className="mt-1 text-sm text-ink-3">{t(SUBTITLE_KEYS[detail.status])}</p>
+          {detail.status === 'PENDING_PAYMENT' && detail.cancelDeadline && (
+            <p className="mt-1 text-xs text-accent-strong">
+              {t('orders.deadline', { time: formatDateTime(detail.cancelDeadline, i18n.language) })}
+            </p>
+          )}
+        </div>
+        <span className="text-xs text-ink-3">{formatDateTime(detail.createdAt, i18n.language)}</span>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+        <div className="space-y-4">
+          {address && (
+            <section className="rounded-box border border-line bg-card p-5">
+              <h2 className="text-sm font-semibold text-ink">{t('orders.address')}</h2>
+              <p className="mt-2 text-sm text-ink">
+                {address.receiverName} <span className="num text-ink-2">{address.phone}</span>
+              </p>
+              <p className="text-sm text-ink-2">
+                {address.province}
+                {address.city}
+                {address.district} {address.detail}
+              </p>
+            </section>
+          )}
+
+          <section className="rounded-box border border-line bg-card p-5">
+            <h2 className="text-sm font-semibold text-ink">{t('orders.goods')}</h2>
+            <ul className="mt-3 divide-y divide-line-soft">
+              {detail.items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <span className="h-16 w-14 shrink-0 overflow-hidden rounded-card bg-line-soft">
+                    {item.imageUrlSnapshot ? (
+                      <img
+                        src={item.imageUrlSnapshot}
+                        alt={item.productNameSnapshot}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-xl" aria-hidden>
+                        🛍️
+                      </span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-1 text-sm font-medium text-ink">{item.productNameSnapshot}</span>
+                    <span className="block text-xs text-ink-3">
+                      {item.skuSpecSnapshot} × {item.quantity}
+                    </span>
+                  </span>
+                  <Price value={item.priceSnapshot * item.quantity} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-box border border-line bg-card p-5">
+            <h2 className="text-sm font-semibold text-ink">{t('orders.timeline')}</h2>
+            <div className="mt-3">
+              <OrderTimeline history={detail.history} />
+            </div>
+          </section>
+        </div>
+
+        <aside className="h-fit space-y-3 rounded-box border border-line bg-card p-5">
+          <h2 className="text-sm font-semibold text-ink">{t('orders.amount')}</h2>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-ink-2">{t('orders.goodsAmount')}</dt>
+              <dd>
+                <Price value={detail.totalAmount} />
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-2">{t('orders.shipping')}</dt>
+              <dd className="text-brand">{t('orders.freeShipping')}</dd>
+            </div>
+            <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
+              <dt>{t('orders.payable')}</dt>
+              <dd>
+                <Price value={detail.totalAmount} />
+              </dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  );
+}
