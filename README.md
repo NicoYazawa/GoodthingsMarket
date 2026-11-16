@@ -1,6 +1,6 @@
 # GoodthingsMarket
 
-自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 2 —— 买家端前端 storefront（脚手架 + 设计系统 + 认证 + 首页/列表/详情），后端 M1–M3 已就绪。
+自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 3 前端 —— 购物车 / 确认订单 / 订单列表详情 / 个人中心已打通，后端 M1–M3 已就绪。
 设计文档：`docs/superpowers/specs/2026-11-12-goodthings-market-design.md`。
 
 ## 架构
@@ -34,10 +34,11 @@
     pnpm --filter @gm/web exec tsc --noEmit
 
 - 技术栈：Vite 8 + React 19 + TypeScript strict + Tailwind 4 + React Router 8 + TanStack Query 5 + react-i18next + react-hook-form/Zod（复用 `@gm/shared` schema）。
-- 演示：首页浏览 → 分类/搜索进 PLP（筛选/排序/分页）→ PDP 选规格加购（需登录；登录页用 seed 账号 `demo@goodthings.market` / `Demo!2345678`）。
+- 页面：`/` 首页、`/products` 列表、`/products/:id` 详情、`/login`、`/register`、`/cart` 购物车、`/checkout` 确认订单、`/orders` 订单列表、`/orders/:id` 订单详情、`/account` 个人中心（地址管理）；`/cart` 起的交易页均需登录（游客跳登录并回跳）。
+- 演示闭环：登录（seed 账号 `demo@goodthings.market` / `Demo!2345678`）→ 商品详情选规格加购 → 购物车（改数量/删除）→ 确认订单（选/新增地址，提交）→ 订单列表/详情（取消、确认收货）→ 个人中心（地址 CRUD）。
 - 语言切换在顶栏（中/EN），偏好存 `localStorage.gm_lang`；错误提示文案复用 `@gm/shared` 的 `zhCN.errors`/`enUS.errors`。
-- 认证：access token 只存内存，refresh token 走 httpOnly cookie `gm_rt`，启动时静默续期（401 自动 refresh 重试一次）。
-- 首版范围：购物车页/下单/订单/个人中心归 M3 前端；支付归 M4；管理后台归 M5/M6。AI 导购入口为占位（里程碑 6 开放）；收藏、评价、优惠为二期元素，首版隐藏/占位。
+- 认证：access token 只存内存，refresh token 走 httpOnly cookie `gm_rt`，启动时静默续期（401 自动 refresh 重试一次）；登录/登出会清空 TanStack Query 缓存，避免跨用户数据泄漏。
+- 里程碑边界：支付页与支付动作归 M4（订单详情「去支付」为占位 toast）；管理后台归 M5/M6；AI 导购入口为占位（M6 开放）；收藏、评价、优惠为二期元素，首版隐藏/占位。结算页不渲染买家备注/优惠行（后端无对应字段）。
 
 ## 认证 HTTP 契约
 
