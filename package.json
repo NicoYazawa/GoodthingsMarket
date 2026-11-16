@@ -12,6 +12,7 @@
     "test:coverage": "turbo run test:coverage",
     "mutation": "pnpm --filter @gm/shared exec stryker run && pnpm --filter @gm/api exec stryker run",
     "e2e:sim": "pnpm --filter @gm/api exec vitest run test/journey.e2e-spec.ts",
+    "check:encoding": "node scripts/check-encoding.mjs",
     "lint": "turbo run lint",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"

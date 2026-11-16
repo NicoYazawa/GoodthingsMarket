@@ -97,6 +97,10 @@ describe('PdpPage', () => {
     );
     // 未选 SKU 前展示最低价（Ruling：原型与计划测试均要求价格先可见）
     expect(screen.getByText('399.00')).toBeInTheDocument();
+    // 信任条图标/文案回归（防止编码损坏）: ✓ / ⏱ / ↺
+    expect(screen.getByText('✓ 包邮')).toBeInTheDocument();
+    expect(screen.getByText('⏱ 48 小时发货')).toBeInTheDocument();
+    expect(screen.getByText('↺ 7 天无理由')).toBeInTheDocument();
     // 未选规格时按钮禁用并有明确提示（防误以为加购失效）
     expect(screen.getByText('请先选择规格，选完后即可加入购物车')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /加入购物车/ })).toBeDisabled();
@@ -124,6 +128,10 @@ describe('PdpPage', () => {
     await user.click(screen.getByRole('radio', { name: '1.8m' }));
     expect(await screen.findByText('仅剩 3 件')).toBeInTheDocument();
     expect(screen.getByText('399.00')).toBeInTheDocument();
+    // 信任条图标/文案回归（防止编码损坏）: ✓ / ⏱ / ↺
+    expect(screen.getByText('✓ 包邮')).toBeInTheDocument();
+    expect(screen.getByText('⏱ 48 小时发货')).toBeInTheDocument();
+    expect(screen.getByText('↺ 7 天无理由')).toBeInTheDocument();
 
     // 奶油白 + 2.0m：stock=0 → 补货中，加购按钮 disabled，价格切到 459
     await user.click(screen.getByRole('radio', { name: '奶油白' }));

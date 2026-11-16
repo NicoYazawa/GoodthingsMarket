@@ -35,7 +35,7 @@ export function PdpPage() {
   const [skuId, setSkuId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
 
-  // 鎹笉鍚屽晢鍝佹椂娓呯┖宸查€夎鏍?
+  // 换不同商品时清空已选规格
   useEffect(() => {
     setSkuId(null);
     setQuantity(1);
@@ -73,7 +73,7 @@ export function PdpPage() {
       navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
       return;
     }
-    if (status !== 'authed') return; // 鍚姩缁湡涓細鎸夐挳宸?disabled锛屼笉璇垽涓烘父瀹?
+    if (status !== 'authed') return; // 启动续期中：按钮已 disabled，不误判为游客
 
     try {
       await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
@@ -142,9 +142,9 @@ export function PdpPage() {
           </div>
 
           <ul className="mt-6 flex flex-wrap gap-4 rounded-card bg-brand-soft px-4 py-3 text-xs text-brand">
-            <li>鉁?{t('pdp.shipFree')}</li>
-            <li>鈼?{t('pdp.ship48')}</li>
-            <li>鈫?{t('pdp.return7')}</li>
+            <li>✓ {t('pdp.shipFree')}</li>
+            <li>⏱ {t('pdp.ship48')}</li>
+            <li>↺ {t('pdp.return7')}</li>
           </ul>
         </div>
       </div>
