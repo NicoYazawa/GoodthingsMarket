@@ -17,5 +17,8 @@ export const enUS = {
     ADDRESS_NOT_FOUND: 'Address not found', CART_EMPTY: 'Cart is empty', CART_ITEM_NOT_FOUND: 'Cart item not found',
     ORDER_NOT_FOUND: 'Order not found', ORDER_ILLEGAL_TRANSITION: 'Order status does not allow this action',
     INSUFFICIENT_STOCK: 'Insufficient stock', SKU_UNAVAILABLE: 'SKU unavailable',
+    PAYMENT_NOT_FOUND: 'Payment not found', PAYMENT_CALLBACK_INVALID: 'Invalid payment callback',
+    PAYMENT_AMOUNT_MISMATCH: 'Payment amount mismatch', PAYMENT_NOT_CONFIGURED: 'Payment provider is not configured',
+    PAYMENT_ORDER_NOT_PAYABLE: 'This order cannot be paid now', PAYMENT_ALREADY_PAID: 'Order already paid',
   },
 } as const;

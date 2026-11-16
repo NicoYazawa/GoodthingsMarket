@@ -17,5 +17,8 @@ export const zhCN = {
     ADDRESS_NOT_FOUND: '收货地址不存在', CART_EMPTY: '购物车是空的', CART_ITEM_NOT_FOUND: '购物车条目不存在',
     ORDER_NOT_FOUND: '订单不存在', ORDER_ILLEGAL_TRANSITION: '订单状态不允许该操作',
     INSUFFICIENT_STOCK: '库存不足', SKU_UNAVAILABLE: '该规格已下架或不可售',
+    PAYMENT_NOT_FOUND: '支付单不存在', PAYMENT_CALLBACK_INVALID: '支付回调校验失败',
+    PAYMENT_AMOUNT_MISMATCH: '支付金额不一致', PAYMENT_NOT_CONFIGURED: '支付渠道未配置',
+    PAYMENT_ORDER_NOT_PAYABLE: '该订单当前不可支付', PAYMENT_ALREADY_PAID: '订单已支付',
   },
 } as const;

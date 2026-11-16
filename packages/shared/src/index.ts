@@ -6,5 +6,6 @@ export * from './schemas/product.js';
 export * from './schemas/address.js';
 export * from './schemas/cart.js';
 export * from './schemas/order.js';
+export * from './schemas/payment.js';
 export { zhCN } from './locales/zh-CN.js';
 export { enUS } from './locales/en-US.js';
