@@ -101,4 +101,69 @@ export class ProductRepository {
     const byId = new Map(rows.map((r) => [r.id, toProductListItem(r)]));
     return ids.map((id) => byId.get(id)!).filter(Boolean);
   }
+
+  async searchForAssistant(input: AssistantSearchInput): Promise<AssistantProductHit[]> {
+    const tokens = input.keywords
+      .split(/\s+/)
+      .map((token) => token.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+    const products = await this.prisma.product.findMany({
+      where: {
+        status: 'ON_SALE',
+        ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+        ...(tokens.length > 0
+          ? {
+              AND: tokens.map((token) => ({
+                OR: [
+                  { nameI18n: { path: ['zh'], string_contains: token } },
+                  { nameI18n: { path: ['en'], string_contains: token } },
+                  { descriptionI18n: { path: ['zh'], string_contains: token } },
+                  { descriptionI18n: { path: ['en'], string_contains: token } },
+                ],
+              })),
+            }
+          : {}),
+      },
+      include: { images: { orderBy: { sort: 'asc' }, take: 1 }, skus: true },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+    const hits: AssistantProductHit[] = [];
+    for (const product of products) {
+      const affordable = product.skus.filter(
+        (sku) =>
+          sku.stock > 0 &&
+          (input.minPrice === undefined || Number(sku.price) >= input.minPrice) &&
+          (input.maxPrice === undefined || Number(sku.price) <= input.maxPrice),
+      );
+      if (affordable.length === 0) continue;
+      const cheapest = affordable.reduce((min, sku) => (Number(sku.price) < Number(min.price) ? sku : min));
+      const name = product.nameI18n as { zh?: string; en?: string };
+      hits.push({
+        productId: product.id,
+        name: name.zh ?? name.en ?? product.id,
+        price: Number(cheapest.price),
+        imageUrl: product.images[0]?.url ?? null,
+      });
+      if (hits.length >= 8) break;
+    }
+    return hits;
+  }
+}
+
+export interface AssistantSearchInput {
+  keywords: string;
+  minPrice?: number;
+  maxPrice?: number;
+  categoryId?: string;
+}
+
+export interface AssistantProductHit {
+  productId: string;
+  name: string;
+  price: number;
+  imageUrl: string | null;
+  /** AI 导购工具：关键词（多 token AND）+ 价格区间 + 分类，仅 ON_SALE、有库存，最多 8 个商品。 */
+
 }

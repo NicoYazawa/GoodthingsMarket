@@ -8,10 +8,11 @@ import { OrdersModule } from './orders/orders.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { EventsModule } from './events/events.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
+import { AssistantModule } from './assistant/assistant.module.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule, OrdersModule, PaymentsModule, EventsModule, AnalyticsModule],
+  imports: [PrismaModule, AuthModule, CatalogModule, AddressesModule, CartModule, OrdersModule, PaymentsModule, EventsModule, AnalyticsModule, AssistantModule],
   controllers: [HealthController],
 })
 export class AppModule {}
