@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../src/features/auth/LoginPage.js';
 import { RegisterPage } from '../src/features/auth/RegisterPage.js';
@@ -37,12 +38,14 @@ function renderWithProviders(page: 'login' | 'register', initial?: string) {
   const Page = page === 'login' ? LoginPage : RegisterPage;
   return render(
     <MemoryRouter initialEntries={[initial ?? `/${page}`]}>
-      <AuthProvider>
-        <ToastProvider>
-          <Page />
-          <LocationProbe />
-        </ToastProvider>
-      </AuthProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <ToastProvider>
+            <Page />
+            <LocationProbe />
+          </ToastProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }

@@ -51,7 +51,7 @@ function mockFetch(handlers: Record<string, () => Response>) {
 function renderCart() {
   return render(
     <MemoryRouter initialEntries={['/cart']}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <AuthProvider>
           <ToastProvider>
             <Routes>
@@ -124,5 +124,35 @@ describe('CartPage', () => {
     expect(await screen.findByText(/购物车还是空的/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: /去逛逛/ }));
     expect(await screen.findByText('PRODUCTS')).toBeInTheDocument();
+  });
+
+  it('数量步进受库存上限钳制（到 max 后禁用）', async () => {
+    mockFetch({ '/api/cart': () => json(cart([item({ quantity: 2, stock: 2 })], 798)) });
+    renderCart();
+    await screen.findByText('云感四件套');
+    expect(screen.getByRole('button', { name: 'increase' })).toBeDisabled();
+  });
+
+  it('PATCH 失败 → 共享词典错误 toast', async () => {
+    mockFetch({
+      '/api/cart/items/ci1': () => json({ code: 'INSUFFICIENT_STOCK', message: 'no stock' }, 400),
+      '/api/cart': () => json(cart([item()], 399)),
+    });
+    renderCart();
+    await screen.findByText('云感四件套');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'increase' }));
+    expect(await screen.findByText('库存不足')).toBeInTheDocument();
+  });
+
+  it('加载失败 → 错误态 + 重试', async () => {
+    let failed = true;
+    mockFetch({
+      '/api/cart': () => (failed ? json({ code: 'INTERNAL_ERROR', message: 'boom' }, 500) : json(cart([item()], 399))),
+    });
+    renderCart();
+    expect(await screen.findByText('购物车加载失败，请稍后重试')).toBeInTheDocument();
+    failed = false;
+    await userEvent.setup().click(screen.getByRole('button', { name: /重试/ }));
+    expect(await screen.findByText('云感四件套')).toBeInTheDocument();
   });
 });

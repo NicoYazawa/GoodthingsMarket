@@ -42,13 +42,12 @@ export const zhCN = {
     empty: '没有找到符合条件的商品', emptyDesc: '试试调整筛选条件或搜索词',
   },
   cart: {
-    title: '购物车', titleEn: 'Cart', itemCount: '共 {{count}} 件商品', summary: '订单金额',
+    title: '购物车', titleEn: 'Cart', itemCount_one: '共 {{count}} 件商品', itemCount_other: '共 {{count}} 件商品', summary: '订单金额',
     empty: '购物车还是空的', emptySub: '去挑几件喜欢的吧', goShopping: '去逛逛',
-    item: '商品', price: '单价', quantity: '数量', subtotal: '小计', action: '操作', remove: '删除',
-    removed: '已从购物车移除',
+    remove: '删除', removed: '已从购物车移除',
     goodsAmount: '商品金额', shipping: '运费', freeShipping: '免运费', payable: '应付总额',
     checkout: '去结算',
-    loadFailed: '购物车加载失败，请稍后重试', updateFailed: '更新购物车失败', removeFailed: '删除失败，请稍后重试',
+    loadFailed: '购物车加载失败，请稍后重试',
   },
   pdp: {
     color: '颜色', size: '尺寸', specName: '规格', unselected: '请选择',

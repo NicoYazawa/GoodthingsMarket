@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProtectedRoute } from '../src/features/auth/ProtectedRoute.js';
 import { AuthProvider } from '../src/auth/AuthProvider.js';
@@ -33,20 +34,22 @@ function mockFetch(authed: boolean) {
 function renderGuarded(initial: string) {
   return render(
     <MemoryRouter initialEntries={[initial]}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<div>LOGIN PAGE</div>} />
-          <Route
-            path="/secret"
-            element={
-              <ProtectedRoute>
-                <div>SECRET</div>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-        <LocationProbe />
-      </AuthProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<div>LOGIN PAGE</div>} />
+            <Route
+              path="/secret"
+              element={
+                <ProtectedRoute>
+                  <div>SECRET</div>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+          <LocationProbe />
+        </AuthProvider>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }

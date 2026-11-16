@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { LoginInput, RegisterInput, UserPublic } from '@gm/shared';
 import { apiFetch, setAccessToken, tryRefresh } from '../api/client.js';
 import { signIn as signInRequest, signOutReq, signUp as signUpRequest } from '../api/auth.js';
@@ -37,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   // 登录/登出会推进 epoch；启动恢复的结果只在 epoch 未变化时落地，防慢 refresh 覆盖新会话
   const epochRef = useRef(0);
+  // 用户态切换时清空服务端状态缓存（购物车/地址/订单按用户隔离），防跨用户数据泄漏
+  const queryClient = useQueryClient();
 
   // 启动静默续期：gm_rt cookie → access token → /me（token 只存内存）
   useEffect(() => {
@@ -52,11 +55,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const setUser = useCallback((next: UserPublic) => {
-    epochRef.current += 1;
-    setUserState(next);
-    setStatus('authed');
-  }, []);
+  const setUser = useCallback(
+    (next: UserPublic) => {
+      epochRef.current += 1;
+      queryClient.clear();
+      setUserState(next);
+      setStatus('authed');
+    },
+    [queryClient],
+  );
 
   const value = useMemo(
     () => ({
@@ -77,11 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         epochRef.current += 1;
         await signOutReq().catch(() => undefined);
         setAccessToken(null);
+        queryClient.clear();
         setUserState(null);
         setStatus('guest');
       },
     }),
-    [user, status, setUser],
+    [user, status, setUser, queryClient],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

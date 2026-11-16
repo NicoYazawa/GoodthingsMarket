@@ -42,13 +42,12 @@ export const enUS = {
     empty: 'No products match your filters', emptyDesc: 'Try changing the filters or search terms',
   },
   cart: {
-    title: 'Cart', titleEn: '购物车', itemCount: '{{count}} items', summary: 'Order total',
+    title: 'Cart', titleEn: '购物车', itemCount_one: '{{count}} item', itemCount_other: '{{count}} items', summary: 'Order total',
     empty: 'Your cart is empty', emptySub: 'Go find something you love', goShopping: 'Go shopping',
-    item: 'Item', price: 'Price', quantity: 'Qty', subtotal: 'Subtotal', action: 'Actions', remove: 'Remove',
-    removed: 'Removed from cart',
+    remove: 'Remove', removed: 'Removed from cart',
     goodsAmount: 'Items total', shipping: 'Shipping', freeShipping: 'Free', payable: 'Total payable',
     checkout: 'Checkout',
-    loadFailed: 'Failed to load cart, please retry', updateFailed: 'Failed to update cart', removeFailed: 'Failed to remove item',
+    loadFailed: 'Failed to load cart, please retry',
   },
   pdp: {
     color: 'Color', size: 'Size', specName: 'Spec', unselected: 'Select',

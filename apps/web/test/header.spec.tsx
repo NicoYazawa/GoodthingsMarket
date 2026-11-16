@@ -55,11 +55,14 @@ afterEach(async () => {
 });
 
 describe('Header', () => {
-  it('游客看到登录/注册链接、无购物车角标；语言切换改 i18n 语言', async () => {
+  it('游客看到登录/注册链接、无购物车角标且不请求 /cart；语言切换改 i18n 语言', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch);
     renderHeader();
     expect(screen.getByRole('link', { name: '登录' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '注册' })).toBeInTheDocument();
     // 游客不请求购物车，角标隐藏
+    await waitFor(() => expect(screen.getByRole('link', { name: '登录' })).toBeInTheDocument());
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/cart'))).toBe(false);
     expect(within(screen.getByRole('link', { name: '购物车' })).queryByText('0')).not.toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /语言|language/i }));
@@ -113,6 +116,51 @@ describe('Header', () => {
     await user.click(screen.getByRole('button', { name: '退出登录' }));
     await waitFor(() => expect(screen.getByRole('link', { name: '登录' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /阿明/ })).not.toBeInTheDocument();
+    // 登出后缓存被清空：上一个用户的角标不应残留给游客
+    expect(within(screen.getByRole('link', { name: '购物车' })).queryByText('2')).not.toBeInTheDocument();
+  });
+
+  it('已登录角标：>99 显示 99+，空购物车隐藏', async () => {
+    const cartOf = (quantity: number) =>
+      json({
+        items:
+          quantity > 0
+            ? [
+                {
+                  id: 'ci1',
+                  skuId: 's1',
+                  quantity,
+                  specName: 'x',
+                  price: 1,
+                  stock: 999,
+                  productId: 'p1',
+                  nameI18n: { zh: 'x', en: 'x' },
+                  imageUrl: null,
+                },
+              ]
+            : [],
+        totalAmount: quantity,
+      });
+    const authedFetch = (quantity: number) =>
+      vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+        if (url.includes('/auth/me')) return json(USER);
+        if (url.includes('/api/cart')) return cartOf(quantity);
+        return new Response(null, { status: 204 });
+      });
+
+    authedFetch(120);
+    const first = renderHeader();
+    await waitFor(() =>
+      expect(within(screen.getByRole('link', { name: '购物车' })).getByText('99+')).toBeInTheDocument(),
+    );
+    first.unmount();
+
+    authedFetch(0);
+    renderHeader();
+    await waitFor(() => expect(screen.getByRole('button', { name: /阿明/ })).toBeInTheDocument());
+    expect(within(screen.getByRole('link', { name: '购物车' })).queryByText('99+')).not.toBeInTheDocument();
   });
 
   it('StrictMode 下启动只发起一次 refresh（refresh token 轮换复用会吊销 token family）', async () => {

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client.js';
-import { useCart, useRemoveCartItem, useUpdateCartItem } from '../../api/cart.js';
+import { useCart, useCartItemCount, useRemoveCartItem, useUpdateCartItem } from '../../api/cart.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Spinner } from '../../components/ui/Spinner.js';
@@ -17,9 +17,9 @@ export function CartPage() {
   const cart = useCart();
   const update = useUpdateCartItem();
   const remove = useRemoveCartItem();
+  const count = useCartItemCount();
 
   const items = cart.data?.items ?? [];
-  const count = items.reduce((sum, item) => sum + item.quantity, 0);
 
   function toastError(error: unknown) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
