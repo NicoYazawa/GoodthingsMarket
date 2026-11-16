@@ -50,7 +50,7 @@ export class StripeProvider implements PaymentProviderAdapter {
     return { payUrl: session.url };
   }
 
-  async verifyCallback(req: RawCallbackRequest): Promise<VerifiedPaymentCallback> {
+  async verifyCallback(req: RawCallbackRequest): Promise<VerifiedPaymentCallback | null> {
     if (!this.webhookSecret) {
       throw new ServiceUnavailableException({ code: ErrorCodes.PAYMENT_NOT_CONFIGURED, message: 'STRIPE_WEBHOOK_SECRET missing' });
     }
@@ -68,10 +68,13 @@ export class StripeProvider implements PaymentProviderAdapter {
     } catch {
       throw new BadRequestException({ code: ErrorCodes.PAYMENT_CALLBACK_INVALID, message: 'Invalid Stripe signature' });
     }
-    if (event.type !== 'checkout.session.completed') {
-      throw new BadRequestException({ code: ErrorCodes.PAYMENT_CALLBACK_INVALID, message: `Unhandled Stripe event ${event.type}` });
+    // 只处理 Checkout Session 的完成事件；其它事件合法但无需处理 → 200 ack，避免 Stripe 反复重试
+    if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded') {
+      return null;
     }
     const session = event.data.object as Stripe.Checkout.Session;
+    // completed 但尚未 paid：异步支付方式会在 async_payment_succeeded 再通知 → 先 ack 不落账
+    if (session.payment_status !== 'paid') return null;
     const paymentId = session.metadata?.paymentId;
     if (!paymentId) {
       throw new BadRequestException({ code: ErrorCodes.PAYMENT_CALLBACK_INVALID, message: 'Missing paymentId metadata' });
@@ -80,7 +83,7 @@ export class StripeProvider implements PaymentProviderAdapter {
       paymentId,
       externalTradeNo: session.id,
       amount: (session.amount_total ?? 0) / 100,
-      success: session.payment_status === 'paid',
+      success: true,
       raw: event,
     };
   }

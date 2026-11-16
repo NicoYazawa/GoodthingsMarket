@@ -9,6 +9,7 @@ import { AppModule } from '../src/app.module.js';
 import { ErrorEnvelopeFilter } from '../src/common/error-envelope.filter.js';
 import { validationExceptionFactory } from '../src/common/validation.js';
 import { PAYMENT_ADAPTERS } from '../src/payments/payment-provider.registry.js';
+import { alipaySignContent, verifyRsa2 } from '../src/payments/alipay-signature.js';
 import type { PaymentProviderAdapter } from '../src/payments/payment-provider.interface.js';
 import { createTestPrisma, resetDb } from './db.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
@@ -187,18 +188,24 @@ describe('payments: real adapters (stripe + alipay)', () => {
     await prisma.$disconnect();
   });
 
-  function stripePayload(paymentId: string, amountCents: number, sessionId = 'cs_test_1'): string {
+  function stripePayload(
+    paymentId: string,
+    amountCents: number,
+    sessionId = 'cs_test_1',
+    type = 'checkout.session.completed',
+    paymentStatus = 'paid',
+  ): string {
     return JSON.stringify({
       id: 'evt_test_1',
       object: 'event',
-      type: 'checkout.session.completed',
+      type,
       data: {
         object: {
           id: sessionId,
           object: 'checkout.session',
           amount_total: amountCents,
           currency: 'cny',
-          payment_status: 'paid',
+          payment_status: paymentStatus,
           metadata: { paymentId, orderId: 'order-id-in-meta' },
         },
       },
@@ -271,6 +278,71 @@ describe('payments: real adapters (stripe + alipay)', () => {
     expect(missing.body.code).toBe('PAYMENT_NOT_FOUND');
   });
 
+  it('raw body 验签：非规范化空白的 JSON 载荷也能验签成功（证明使用原始字节）', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await pendingStripePayment(token);
+    // 含缩进/换行：若服务端重新序列化 body，签名会失配
+    const payload = JSON.stringify(
+      {
+        id: 'evt_ws',
+        object: 'event',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_ws',
+            object: 'checkout.session',
+            amount_total: 39900,
+            currency: 'cny',
+            payment_status: 'paid',
+            metadata: { paymentId },
+          },
+        },
+      },
+      null,
+      2,
+    );
+    const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: STRIPE_WEBHOOK_SECRET });
+    const res = await postWebhook(payload, signature);
+    expect(res.status).toBe(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PAID');
+  });
+
+  it('async_payment_succeeded 事件也能结算', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await pendingStripePayment(token);
+    const payload = stripePayload(paymentId, 39900, 'cs_test_async', 'checkout.session.async_payment_succeeded');
+    const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: STRIPE_WEBHOOK_SECRET });
+    const res = await postWebhook(payload, signature);
+    expect(res.status).toBe(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PAID');
+  });
+
+  it('其它合法事件 → 200 ack 且不落账（避免 Stripe 无意义重试）', async () => {
+    const token = await api.userToken();
+    const { paymentId } = await pendingStripePayment(token);
+    const payload = JSON.stringify({ id: 'evt_other', object: 'event', type: 'payment_intent.succeeded', data: { object: {} } });
+    const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: STRIPE_WEBHOOK_SECRET });
+    const res = await postWebhook(payload, signature);
+    expect(res.status).toBe(200);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
+  });
+
+  it('completed 但未支付 → 200 不落账；随后 async_payment_succeeded 才结算', async () => {
+    const token = await api.userToken();
+    const { orderId, paymentId } = await pendingStripePayment(token);
+    const unpaidPayload = stripePayload(paymentId, 39900, 'cs_test_late', 'checkout.session.completed', 'unpaid');
+    const unpaidSig = stripe.webhooks.generateTestHeaderString({ payload: unpaidPayload, secret: STRIPE_WEBHOOK_SECRET });
+    const unpaidRes = await postWebhook(unpaidPayload, unpaidSig);
+    expect(unpaidRes.status).toBe(200);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
+
+    const paidPayload = stripePayload(paymentId, 39900, 'cs_test_late', 'checkout.session.async_payment_succeeded');
+    const paidSig = stripe.webhooks.generateTestHeaderString({ payload: paidPayload, secret: STRIPE_WEBHOOK_SECRET });
+    const paidRes = await postWebhook(paidPayload, paidSig);
+    expect(paidRes.status).toBe(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PAID');
+  });
+
   // ---------- 支付宝（真实 adapter，凭证为测试自生成 RSA 密钥对） ----------
 
   /** 复刻支付宝 RSA2 通知签名：剔 sign/sign_type/空值，key 字典序，k=v& 连接，RSA-SHA256。 */
@@ -305,14 +377,30 @@ describe('payments: real adapters (stripe + alipay)', () => {
     return { orderId, paymentId: res.body.paymentId };
   }
 
-  it('支付宝 page.pay：返回带 sign 的沙箱网关 URL', async () => {
+  it('支付宝 page.pay：返回 RSA2 签名正确的沙箱网关 URL（北京时间 timestamp/金额/notify_url）', async () => {
     const token = await api.userToken();
     const orderId = await api.createOrder(token);
     const res = await api.auth(request(api.server()).post(`/api/orders/${orderId}/payments`), token).send({ provider: 'ALIPAY' });
     expect(res.status).toBe(201);
-    expect(res.body.payUrl).toContain('openapi-sandbox.dl.alipaydev.com/gateway.do');
-    expect(res.body.payUrl).toContain('sign=');
-    expect(decodeURIComponent(res.body.payUrl)).toContain('method=alipay.trade.page.pay');
+    const url = new URL(res.body.payUrl);
+    expect(url.origin + url.pathname).toContain('openapi-sandbox.dl.alipaydev.com/gateway.do');
+    const params: Record<string, string> = Object.fromEntries(url.searchParams.entries());
+
+    expect(params.method).toBe('alipay.trade.page.pay');
+    expect(params.app_id).toBe(ALIPAY_APP_ID);
+    const biz = JSON.parse(params.biz_content ?? '{}') as Record<string, string>;
+    expect(biz.out_trade_no).toBe(res.body.paymentId);
+    expect(biz.total_amount).toBe('399.00');
+    expect(biz.product_code).toBe('FAST_INSTANT_TRADE_PAY');
+    expect(params.notify_url).toContain('/api/payments/alipay/notify');
+
+    // timestamp 必须是北京时间（UTC+8）且接近当前时刻
+    const beijing = new Date(`${(params.timestamp ?? '').replace(' ', 'T')}+08:00`);
+    expect(Number.isNaN(beijing.getTime())).toBe(false);
+    expect(Math.abs(beijing.getTime() - Date.now())).toBeLessThan(15_000);
+
+    // 用「支付宝公钥」验证请求签名（RSA2）
+    expect(verifyRsa2(alipaySignContent(params), params.sign ?? '', ALIPAY_PUBLIC_KEY)).toBe(true);
   });
 
   it('支付宝 notify：验签通过 → Payment SUCCESS + 订单 PAID；重复 notify 幂等', async () => {
@@ -332,6 +420,28 @@ describe('payments: real adapters (stripe + alipay)', () => {
     expect(again.text).toBe('success');
   });
 
+  it('支付宝 notify：未知支付 / app_id 不匹配 → failure 且不落账', async () => {
+    const unknown = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(alipayNotify('payment-not-exist'));
+    expect(unknown.text).toBe('failure');
+
+    const token = await api.userToken();
+    const { orderId, paymentId } = await createAlipayPending(token);
+    const mismatchParams: Record<string, string> = {
+      app_id: '9999000000000000',
+      charset: 'utf-8',
+      trade_no: '2026111622001400000000000009',
+      out_trade_no: paymentId,
+      trade_status: 'TRADE_SUCCESS',
+      total_amount: '399.00',
+      sign_type: 'RSA2',
+      notify_time: '2026-11-16 18:00:00',
+    };
+    mismatchParams.sign = signAlipayParams(mismatchParams, ALIPAY_PRIVATE_KEY);
+    const mismatched = await request(api.server()).post('/api/payments/alipay/notify').type('form').send(mismatchParams);
+    expect(mismatched.text).toBe('failure');
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING');
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('PENDING_PAYMENT');
+  });
   it('支付宝 notify：签名错误/金额不符 → failure 且不落账', async () => {
     const token = await api.userToken();
     const { paymentId } = await createAlipayPending(token);

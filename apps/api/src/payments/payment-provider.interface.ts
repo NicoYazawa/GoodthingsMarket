@@ -36,6 +36,10 @@ export interface VerifiedPaymentCallback {
 export interface PaymentProviderAdapter {
   readonly name: PaymentProviderName;
   create(ctx: PaymentCreateContext): Promise<PaymentCreateResult>;
-  /** 验签 + 解析；非法载荷抛 400 PAYMENT_CALLBACK_INVALID。 */
-  verifyCallback(req: RawCallbackRequest): Promise<VerifiedPaymentCallback>;
+  /**
+   * 验签 + 解析；非法载荷抛 400 PAYMENT_CALLBACK_INVALID。
+   * 返回 null 表示「合法但无需处理的事件」（如 Stripe 其它事件 / 未支付完成的 checkout）——
+   * 上层应返回 2xx 以避免渠道无意义重试。
+   */
+  verifyCallback(req: RawCallbackRequest): Promise<VerifiedPaymentCallback | null>;
 }

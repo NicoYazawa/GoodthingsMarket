@@ -27,3 +27,15 @@ export function verifyRsa2(content: string, signature: string, publicKeyPem: str
     return false;
   }
 }
+
+/**
+ * 支付宝公共参数 `timestamp` 必须使用北京时间（UTC+8）的 `yyyy-MM-dd HH:mm:ss`；
+ * 沙箱/网关按此时区校验，UTC 时间会触发 isv.invalid-timestamp。
+ */
+export function formatAlipayTimestamp(date: Date = new Date()): string {
+  const beijing = new Date(date.getTime() + 8 * 3600_000);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${beijing.getUTCFullYear()}-${pad(beijing.getUTCMonth() + 1)}-${pad(beijing.getUTCDate())} ${pad(
+    beijing.getUTCHours(),
+  )}:${pad(beijing.getUTCMinutes())}:${pad(beijing.getUTCSeconds())}`;
+}

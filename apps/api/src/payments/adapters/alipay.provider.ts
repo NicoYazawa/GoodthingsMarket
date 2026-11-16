@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ErrorCodes } from '@gm/shared';
-import { alipaySignContent, signRsa2, verifyRsa2 } from '../alipay-signature.js';
+import { alipaySignContent, formatAlipayTimestamp, signRsa2, verifyRsa2 } from '../alipay-signature.js';
 import type {
   PaymentCreateContext,
   PaymentCreateResult,
@@ -30,10 +30,12 @@ export class AlipayProvider implements PaymentProviderAdapter {
       format: 'JSON',
       charset: 'utf-8',
       sign_type: 'RSA2',
-      timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      timestamp: formatAlipayTimestamp(),
       version: '1.0',
       return_url: `${this.appUrl}/orders/${ctx.orderId}?paid=1`,
-      notify_url: process.env.ALIPAY_NOTIFY_URL ?? `${this.appUrl}/api/payments/alipay/notify`,
+      notify_url:
+        process.env.ALIPAY_NOTIFY_URL ??
+        `${process.env.API_PUBLIC_URL ?? 'http://localhost:3000'}/api/payments/alipay/notify`,
       biz_content: JSON.stringify({
         out_trade_no: ctx.paymentId,
         product_code: 'FAST_INSTANT_TRADE_PAY',

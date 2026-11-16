@@ -48,7 +48,7 @@ export class PaymentsController {
       rawBody: req.rawBody,
       body: req.body,
     });
-    await this.settlement.applyCallback(callback);
+    if (callback) await this.settlement.applyCallback(callback);
     return { received: true };
   }
 
@@ -59,7 +59,7 @@ export class PaymentsController {
     try {
       const adapter = this.registry.get('ALIPAY');
       const callback = await adapter.verifyCallback({ headers: req.headers, body: req.body });
-      await this.settlement.applyCallback(callback);
+      if (callback) await this.settlement.applyCallback(callback);
       return 'success';
     } catch (error) {
       // 支付宝约定：处理失败返回纯文本 failure（HTTP 200），由其重试与告警
