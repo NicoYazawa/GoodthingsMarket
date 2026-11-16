@@ -7,7 +7,7 @@ export const enUS = {
   nav: {
     home: 'Home', shop: 'Shop', aiGuide: 'AI Guide', login: 'Sign in', register: 'Sign up',
     logout: 'Sign out', cart: 'Cart', language: 'Language', aiSoon: 'AI Guide arrives in milestone 6',
-    orders: 'My Orders', account: 'My Account', favSoon: 'Favorites arrive in milestone 7',
+    orders: 'My Orders', account: 'My Account', favSoon: 'Favorites arrive in milestone 7', admin: 'Admin Console',
   },
   auth: {
     loginTitle: 'Sign in', registerTitle: 'Create account',
@@ -120,6 +120,15 @@ export const enUS = {
     backToOrder: 'Back to order',
     secureTip: 'Payments are securely handled by Alipay / Stripe. We never store your payment details.',
     loadFailed: 'Failed to load order, please retry',
+  },
+  admin: {
+    title: 'Admin Console', overview: 'Overview', products: 'Products', categories: 'Categories', orders: 'Orders',
+    analytics: 'Analytics', analyticsSoon: 'Milestone 6', analyticsHint: 'Trends, funnels, product and user analytics arrive in milestone 6 (recharts).',
+    overviewTitle: 'Store overview', overviewSub: 'Real store counters (charts arrive in milestone 6)',
+    overviewLoadFailed: 'Failed to load overview data, please retry',
+    productCount: 'Products', orderCount: 'Orders', pendingShipCount: 'Awaiting shipment',
+    forbidden: 'Admin permission required', forbiddenDesc: 'This account cannot access the admin console',
+    backToStore: 'Back to store', backToStorefront: 'Back to storefront', logout: 'Sign out',
   },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',

@@ -7,7 +7,7 @@ export const zhCN = {
   nav: {
     home: '首页', shop: '全部好物', aiGuide: 'AI 导购', login: '登录', register: '注册',
     logout: '退出登录', cart: '购物车', language: '语言', aiSoon: 'AI 导购将在里程碑 6 开放',
-    orders: '我的订单', account: '个人中心', favSoon: '收藏功能将在里程碑 7 开放',
+    orders: '我的订单', account: '个人中心', favSoon: '收藏功能将在里程碑 7 开放', admin: '管理后台',
   },
   auth: {
     loginTitle: '登录账号', registerTitle: '创建账号',
@@ -120,6 +120,15 @@ export const zhCN = {
     backToOrder: '返回订单',
     secureTip: '支付由支付宝 / Stripe 安全处理，本站不存储你的支付信息',
     loadFailed: '订单加载失败，请稍后重试',
+  },
+  admin: {
+    title: '管理后台', overview: '经营概览', products: '商品管理', categories: '分类管理', orders: '订单管理',
+    analytics: '数据分析', analyticsSoon: '里程碑 6', analyticsHint: '趋势/漏斗/商品与用户分析将在里程碑 6 接入（recharts）。',
+    overviewTitle: '经营概览', overviewSub: '店铺真实数据概览（图表看板归里程碑 6）',
+    overviewLoadFailed: '概览数据加载失败，请稍后重试',
+    productCount: '商品总数', orderCount: '订单总数', pendingShipCount: '待发货订单',
+    forbidden: '需要管理员权限', forbiddenDesc: '当前账号没有访问管理后台的权限',
+    backToStore: '返回商城', backToStorefront: '返回商城', logout: '退出登录',
   },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',

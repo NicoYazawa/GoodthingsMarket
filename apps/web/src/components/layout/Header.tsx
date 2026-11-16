@@ -81,6 +81,15 @@ export function Header() {
                 >
                   {t('nav.orders')}
                 </Link>
+                {user.role === 'ADMIN' && (
+                  <Link
+                    to="/admin"
+                    className="block px-4 py-2 text-sm font-semibold text-brand hover:bg-line-soft"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {t('nav.admin')}
+                  </Link>
+                )}
                 <Link
                   to="/account"
                   className="block px-4 py-2 text-sm text-ink-2 hover:bg-line-soft hover:text-ink"

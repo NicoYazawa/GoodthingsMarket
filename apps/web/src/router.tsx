@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/layout/Layout.js';
 import { HomePage } from './features/home/HomePage.js';
 import { PlpPage } from './features/plp/PlpPage.js';
@@ -13,6 +13,9 @@ import { OrdersPage } from './features/orders/OrdersPage.js';
 import { OrderDetailPage } from './features/orders/OrderDetailPage.js';
 import { PayPage } from './features/pay/PayPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
+import { AdminGuard } from './features/admin/AdminGuard.js';
+import { AdminLayout } from './features/admin/AdminLayout.js';
+import { AdminOverviewPage } from './features/admin/AdminOverviewPage.js';
 
 export function AppRoutes() {
   return (
@@ -72,6 +75,19 @@ export function AppRoutes() {
           }
         />
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/* 管理后台：独立 Layout（不显示买家端 Header/Footer），ADMIN 角色守卫 */}
+      <Route
+        path="/admin"
+        element={
+          <AdminGuard>
+            <AdminLayout />
+          </AdminGuard>
+        }
+      >
+        <Route index element={<AdminOverviewPage />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>
   );
