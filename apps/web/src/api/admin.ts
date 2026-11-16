@@ -7,6 +7,7 @@ import type {
   AdminOrderListQuery,
   CreateCategoryInput,
   CreateProductInput,
+  ProductPublic,
   ShipOrderInput,
   UpdateCategoryInput,
 } from '@gm/shared';
@@ -62,7 +63,7 @@ export function useAdminProducts(params: AdminListQuery) {
   return useQuery({
     queryKey: queryKeys.adminProducts(params),
     queryFn: () =>
-      apiFetchAuthed<{ items: AdminOrderListItem[]; total: number; page: number; limit: number }>(`/admin/products?${qs.toString()}`),
+      apiFetchAuthed<{ items: AdminProductListItem[]; total: number; page: number; limit: number }>(`/admin/products?${qs.toString()}`),
     staleTime: 30_000,
   });
 }
@@ -70,7 +71,7 @@ export function useAdminProducts(params: AdminListQuery) {
 export function useAdminProduct(id: string) {
   return useQuery({
     queryKey: queryKeys.adminProduct(id),
-    queryFn: () => apiFetchAuthed<Record<string, unknown>>(`/admin/products/${id}`),
+    queryFn: () => apiFetchAuthed<ProductPublic>(`/admin/products/${id}`),
     enabled: id.length > 0,
     staleTime: 30_000,
   });

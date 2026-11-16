@@ -16,6 +16,8 @@ import { NotFoundPage } from './features/NotFoundPage.js';
 import { AdminGuard } from './features/admin/AdminGuard.js';
 import { AdminLayout } from './features/admin/AdminLayout.js';
 import { AdminOverviewPage } from './features/admin/AdminOverviewPage.js';
+import { AdminProductsPage } from './features/admin/AdminProductsPage.js';
+import { AdminProductEditorPage } from './features/admin/AdminProductEditorPage.js';
 
 export function AppRoutes() {
   return (
@@ -87,6 +89,9 @@ export function AppRoutes() {
         }
       >
         <Route index element={<AdminOverviewPage />} />
+        <Route path="products" element={<AdminProductsPage />} />
+        <Route path="products/new" element={<AdminProductEditorPage />} />
+        <Route path="products/:id" element={<AdminProductEditorPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>
