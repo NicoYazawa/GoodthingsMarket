@@ -90,7 +90,7 @@
 | 方法 | 路径 | 说明 | 成功响应 |
 | --- | --- | --- | --- |
 | POST | /api/orders/:id/payments | 创建支付（body `{ provider: 'ALIPAY'\|'STRIPE' }`，仅本人待付款订单） | 201 `{ paymentId, provider, payUrl }` |
-| POST | /api/payments/stripe/webhook | Stripe 回调（raw body + `Stripe-Signature`，处理 `checkout.session.completed`） | 200 `{ received: true }` |
+| POST | /api/payments/stripe/webhook | Stripe 回调（raw body + `Stripe-Signature`；处理 `checkout.session.completed` / `async_payment_succeeded`，其它合法事件 200 忽略） | 200 `{ received: true }` |
 | POST | /api/payments/alipay/notify | 支付宝异步通知（form-urlencoded + RSA2 验签） | 200 文本 `success` / `failure` |
 
 - 金额/订单校验：回调金额必须与支付单一致（否则 400 `PAYMENT_AMOUNT_MISMATCH`）；用 `metadata.paymentId`（Stripe）/ `out_trade_no`（支付宝）查我方支付单，不信任回调载荷。
