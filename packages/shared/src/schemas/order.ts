@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { UserPublic } from './auth.js';
 
 export const ORDER_STATUSES = [
   'PENDING_PAYMENT',
@@ -62,6 +63,8 @@ export interface OrderDetail {
   shippedAt: string | null;
   completedAt: string | null;
   cancelDeadline: string | null;
+  trackingNo: string | null;
+  carrier: string | null;
   items: OrderItemPublic[];
   history: OrderHistoryPublic[];
 }
@@ -81,3 +84,34 @@ export const orderListQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
 });
 export type OrderListQuery = z.infer<typeof orderListQuerySchema>;
+
+/** 管理端订单列表查询：在全量订单上按状态/订单号过滤。 */
+export const adminOrderListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  status: z.enum(ORDER_STATUSES).optional(),
+  orderNo: z.string().max(50).optional(),
+});
+export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
+
+/** 管理端发货：物流单号必填，承运商可选。 */
+export const shipOrderSchema = z.object({
+  trackingNo: z.string().min(1).max(64),
+  carrier: z.string().max(50).optional(),
+});
+export type ShipOrderInput = z.infer<typeof shipOrderSchema>;
+
+export interface AdminOrderUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AdminOrderListItem extends OrderListItem {
+  user: AdminOrderUser;
+}
+
+export interface AdminOrderDetail {
+  order: OrderDetail;
+  user: UserPublic;
+}

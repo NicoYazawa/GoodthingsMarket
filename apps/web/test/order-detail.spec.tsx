@@ -22,6 +22,8 @@ const ORDER = {
   shippedAt: null,
   completedAt: null,
   cancelDeadline: '2026-11-16T09:00:00.000Z',
+  trackingNo: null,
+  carrier: null,
   items: [
     {
       id: 'oi1',

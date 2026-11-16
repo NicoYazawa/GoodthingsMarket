@@ -56,6 +56,8 @@ const ORDER = {
   shippedAt: null,
   completedAt: null,
   cancelDeadline: null,
+  trackingNo: null,
+  carrier: null,
   items: [
     {
       id: 'oi1',

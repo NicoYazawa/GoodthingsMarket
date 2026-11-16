@@ -19,6 +19,8 @@ const ORDER = {
   shippedAt: null,
   completedAt: null,
   cancelDeadline: '2099-11-16T09:00:00.000Z',
+  trackingNo: null,
+  carrier: null,
   items: [
     { id: 'oi1', skuId: 's1', productId: 'p1', productNameSnapshot: '云感四件套', skuSpecSnapshot: '奶油白', priceSnapshot: 399, quantity: 1, imageUrlSnapshot: null },
   ],
