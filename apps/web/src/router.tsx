@@ -11,6 +11,7 @@ import { AccountPage } from './features/account/AccountPage.js';
 import { CheckoutPage } from './features/checkout/CheckoutPage.js';
 import { OrdersPage } from './features/orders/OrdersPage.js';
 import { OrderDetailPage } from './features/orders/OrderDetailPage.js';
+import { PayPage } from './features/pay/PayPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
 
 export function AppRoutes() {
@@ -59,6 +60,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <OrderDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:id/pay"
+          element={
+            <ProtectedRoute>
+              <PayPage />
             </ProtectedRoute>
           }
         />

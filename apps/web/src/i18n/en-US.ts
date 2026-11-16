@@ -106,6 +106,17 @@ export const enUS = {
     confirmReceipt: 'Confirm Receipt', receiveConfirm: 'Confirm you received the items?', receiveSuccess: 'Receipt confirmed',
     detailLoadFailed: 'Failed to load order detail, please retry',
   },
+  pay: {
+    title: 'Checkout', orderNo: 'Order No.', amount: 'Amount due', deadline: 'Pay before',
+    method: 'Payment method',
+    alipay: 'Alipay', alipaySub: 'Sandbox demo (web payment)',
+    stripe: 'Card / Stripe', stripeSub: 'Test card 4242 4242 4242 4242',
+    submit: 'Pay Now', submitting: 'Creating payment…',
+    notPayable: 'This order cannot be paid', notPayableDesc: 'The order is paid, cancelled or past its payment deadline',
+    backToOrder: 'Back to order',
+    secureTip: 'Payments are securely handled by Alipay / Stripe. We never store your payment details.',
+    loadFailed: 'Failed to load order, please retry',
+  },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
     guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',

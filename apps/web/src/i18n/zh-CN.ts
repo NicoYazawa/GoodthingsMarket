@@ -106,6 +106,17 @@ export const zhCN = {
     confirmReceipt: '确认收货', receiveConfirm: '确认已收到商品吗？', receiveSuccess: '已确认收货',
     detailLoadFailed: '订单详情加载失败，请稍后重试',
   },
+  pay: {
+    title: '收银台', orderNo: '订单号', amount: '应付金额', deadline: '支付截止',
+    method: '支付方式',
+    alipay: '支付宝', alipaySub: '沙箱环境演示（网页支付）',
+    stripe: '信用卡 / Stripe', stripeSub: '测试卡 4242 4242 4242 4242',
+    submit: '去支付', submitting: '正在创建支付…',
+    notPayable: '该订单当前不可支付', notPayableDesc: '订单已支付、已取消或已超过支付时限',
+    backToOrder: '返回订单',
+    secureTip: '支付由支付宝 / Stripe 安全处理，本站不存储你的支付信息',
+    loadFailed: '订单加载失败，请稍后重试',
+  },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',
     guide1: '购物流程', guide2: '会员权益', guide3: '常见问题', guide4: '礼品卡',
