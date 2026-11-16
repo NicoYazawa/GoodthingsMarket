@@ -41,6 +41,15 @@ export const zhCN = {
     loadFailed: '商品加载失败，请稍后重试',
     empty: '没有找到符合条件的商品', emptyDesc: '试试调整筛选条件或搜索词',
   },
+  cart: {
+    title: '购物车', titleEn: 'Cart', itemCount: '共 {{count}} 件商品', summary: '订单金额',
+    empty: '购物车还是空的', emptySub: '去挑几件喜欢的吧', goShopping: '去逛逛',
+    item: '商品', price: '单价', quantity: '数量', subtotal: '小计', action: '操作', remove: '删除',
+    removed: '已从购物车移除',
+    goodsAmount: '商品金额', shipping: '运费', freeShipping: '免运费', payable: '应付总额',
+    checkout: '去结算',
+    loadFailed: '购物车加载失败，请稍后重试', updateFailed: '更新购物车失败', removeFailed: '删除失败，请稍后重试',
+  },
   pdp: {
     color: '颜色', size: '尺寸', specName: '规格', unselected: '请选择',
     qty: '数量', addToCart: '加入购物车', added: '已加入购物车',
@@ -63,12 +72,5 @@ export const zhCN = {
   },
   notFound: {
     title: '页面不存在', desc: '你要找的页面可能已下架或地址有误', backHome: '返回首页',
-  },
-  stubs: {
-    homeTitle: '首页建设中', homeDesc: '首页将在本里程碑稍后开放',
-    plpTitle: '商品列表建设中', plpDesc: '商品列表将在本里程碑稍后开放',
-    pdpTitle: '商品详情建设中', pdpDesc: '商品详情将在本里程碑稍后开放',
-    cartTitle: '购物车即将开放', cartDesc: '购物车将在下一个里程碑开放',
-    authDesc: '登录功能即将接入',
   },
 } as const;

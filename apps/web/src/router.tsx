@@ -5,7 +5,8 @@ import { PlpPage } from './features/plp/PlpPage.js';
 import { PdpPage } from './features/pdp/PdpPage.js';
 import { LoginPage } from './features/auth/LoginPage.js';
 import { RegisterPage } from './features/auth/RegisterPage.js';
-import { CartStubPage } from './features/stubs/CartStubPage.js';
+import { ProtectedRoute } from './features/auth/ProtectedRoute.js';
+import { CartPage } from './features/cart/CartPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
 
 export function AppRoutes() {
@@ -17,7 +18,14 @@ export function AppRoutes() {
         <Route path="/products/:id" element={<PdpPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/cart" element={<CartStubPage />} />
+        <Route
+          path="/cart"
+          element={
+            <ProtectedRoute>
+              <CartPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -41,6 +41,15 @@ export const enUS = {
     loadFailed: 'Failed to load products, please retry',
     empty: 'No products match your filters', emptyDesc: 'Try changing the filters or search terms',
   },
+  cart: {
+    title: 'Cart', titleEn: '购物车', itemCount: '{{count}} items', summary: 'Order total',
+    empty: 'Your cart is empty', emptySub: 'Go find something you love', goShopping: 'Go shopping',
+    item: 'Item', price: 'Price', quantity: 'Qty', subtotal: 'Subtotal', action: 'Actions', remove: 'Remove',
+    removed: 'Removed from cart',
+    goodsAmount: 'Items total', shipping: 'Shipping', freeShipping: 'Free', payable: 'Total payable',
+    checkout: 'Checkout',
+    loadFailed: 'Failed to load cart, please retry', updateFailed: 'Failed to update cart', removeFailed: 'Failed to remove item',
+  },
   pdp: {
     color: 'Color', size: 'Size', specName: 'Spec', unselected: 'Select',
     qty: 'Quantity', addToCart: 'Add to Cart', added: 'Added to cart',
@@ -63,12 +72,5 @@ export const enUS = {
   },
   notFound: {
     title: 'Page not found', desc: 'The page may have moved or the link is wrong', backHome: 'Back to home',
-  },
-  stubs: {
-    homeTitle: 'Home coming soon', homeDesc: 'Home page lands later in this milestone',
-    plpTitle: 'Product list coming soon', plpDesc: 'Product list lands later in this milestone',
-    pdpTitle: 'Product detail coming soon', pdpDesc: 'Product detail lands later in this milestone',
-    cartTitle: 'Cart coming soon', cartDesc: 'Cart opens in the next milestone',
-    authDesc: 'Sign-in wiring up shortly',
   },
 } as const;
