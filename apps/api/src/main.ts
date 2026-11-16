@@ -8,7 +8,8 @@ import { validationExceptionFactory } from './common/validation.js';
 import { env } from './env.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: true —— Stripe webhook 验签需要请求原始字节（req.rawBody）
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.enableCors({ origin: 'http://localhost:5173', credentials: true });
