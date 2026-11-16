@@ -84,6 +84,7 @@ export class AnalyticsService {
         where: { status: { in: [...PAID_STATUSES] }, paidAt: { gte: yesterday, lt: today } },
         select: { id: true, totalAmount: true },
       }),
+      this.prisma.user.count(),
       this.prisma.analyticsEvent.count({ where: { type: 'AI_QUERY', createdAt: { gte: today, lt: tomorrow } } }),
       this.prisma.analyticsEvent.count({ where: { type: 'AI_QUERY', createdAt: { gte: yesterday, lt: today } } }),
       this.prisma.order.aggregate({
