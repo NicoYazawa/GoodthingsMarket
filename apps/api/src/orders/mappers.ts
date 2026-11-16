@@ -1,5 +1,6 @@
-import type { OrderDetail, OrderHistoryPublic, OrderItemPublic, OrderListItem } from '@gm/shared';
-import type { Order, OrderItem, OrderStatusHistory } from '../generated/prisma/client.js';
+import type { AdminOrderDetail, AdminOrderListItem, OrderDetail, OrderHistoryPublic, OrderItemPublic, OrderListItem } from '@gm/shared';
+import { toUserPublic } from '../auth/auth.facade.js';
+import type { Order, OrderItem, OrderStatusHistory, User } from '../generated/prisma/client.js';
 
 export function toItemPublic(i: OrderItem): OrderItemPublic {
   return {
@@ -26,6 +27,20 @@ export function toHistoryPublic(h: OrderStatusHistory): OrderHistoryPublic {
 }
 
 export type OrderFull = Order & { items: OrderItem[]; history: OrderStatusHistory[] };
+export type OrderFullWithUser = OrderFull & { user: User };
+
+/** 管理端列表条目：在买家列表条目上补充买家信息。 */
+export function toAdminOrderListItem(o: OrderFullWithUser): AdminOrderListItem {
+  return {
+    ...toOrderListItem(o),
+    user: { id: o.user.id, name: o.user.name, email: o.user.email },
+  };
+}
+
+/** 管理端详情：订单详情 + 买家公开信息。 */
+export function toAdminOrderDetail(o: OrderFullWithUser): AdminOrderDetail {
+  return { order: toOrderDetail(o), user: toUserPublic(o.user) };
+}
 
 export function toOrderDetail(o: OrderFull): OrderDetail {
   return {

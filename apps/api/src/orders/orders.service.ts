@@ -1,9 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateOrderInput, OrderDetail, OrderListItem, OrderListQuery } from '@gm/shared';
+import type {
+  AdminOrderDetail,
+  AdminOrderListQuery,
+  CreateOrderInput,
+  OrderDetail,
+  OrderListItem,
+  OrderListQuery,
+  ShipOrderInput,
+} from '@gm/shared';
 import { ErrorCodes } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderStateMachine } from './order-state-machine.js';
-import { toOrderDetail, toOrderListItem, type OrderFull } from './mappers.js';
+import { toAdminOrderDetail, toAdminOrderListItem, toOrderDetail, toOrderListItem, type OrderFull } from './mappers.js';
 
 const ORDER_CANCEL_MINUTES = 30;
 
@@ -141,8 +149,67 @@ export class OrdersService {
     return toOrderDetail(updated);
   }
 
-  private async requireOwnOrder(userId: string, orderId: string): Promise<OrderFull> {
-    const order = await this.prisma.order.findFirst({
+  // ---------- 管理端 ----------
+
+  async listAll(q: AdminOrderListQuery): Promise<{ items: unknown[]; total: number; page: number; limit: number }> {
+    const where = {
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.orderNo ? { orderNo: { contains: q.orderNo } } : {}),
+    };
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        include: { items: true, history: true, user: true },
+        orderBy: { createdAt: 'desc' },
+        skip: (q.page - 1) * q.limit,
+        take: q.limit,
+      }),
+    ]);
+    return { items: rows.map(toAdminOrderListItem), total, page: q.page, limit: q.limit };
+  }
+
+  async detailForAdmin(orderId: string): Promise<AdminOrderDetail> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, history: true, user: true },
+    });
+    if (!order) {
+      throw new NotFoundException({ code: ErrorCodes.ORDER_NOT_FOUND, message: 'Order not found' });
+    }
+    return toAdminOrderDetail(order);
+  }
+
+  /** 发货：仅 PAID → SHIPPED；同一事务内写物流字段与状态历史。 */
+  async ship(orderId: string, input: ShipOrderInput): Promise<AdminOrderDetail> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, history: true },
+    });
+    if (!order) {
+      throw new NotFoundException({ code: ErrorCodes.ORDER_NOT_FOUND, message: 'Order not found' });
+    }
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.stateMachine.transition(
+        tx,
+        order,
+        'SHIPPED',
+        'ADMIN',
+        `shipped${input.carrier ? ` via ${input.carrier}` : ''} ${input.trackingNo}`,
+      );
+      await tx.order.update({
+        where: { id: orderId },
+        data: { trackingNo: input.trackingNo, carrier: input.carrier ?? null },
+      });
+      return tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: { items: true, history: true, user: true },
+      });
+    });
+    return toAdminOrderDetail(updated);
+  }
+
+  private async requireOwnOrder(userId: string, orderId: string): Promise<OrderFull> {    const order = await this.prisma.order.findFirst({
       where: { id: orderId, userId },
       include: { items: true, history: true },
     });
