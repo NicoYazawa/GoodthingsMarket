@@ -153,7 +153,7 @@ export function AdminProductsPage() {
           action={<Button onClick={() => void products.refetch()}>{t('common.retry')}</Button>}
         />
       ) : total === 0 ? (
-        <EmptyState title={t('admin.empty')} />
+        <EmptyState title={t('admin.emptyProducts')} />
       ) : (
         <>
           <ul className="space-y-3">

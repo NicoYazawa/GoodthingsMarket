@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { createProductSchema, type CategoryNode, type CreateProductInput, type ProductPublic } from '@gm/shared';
+import {
+  createProductSchema,
+  updateProductSchema,
+  type CategoryNode,
+  type ProductPublic,
+  type UpdateProductInput,
+} from '@gm/shared';
 import { ApiError } from '../../api/client.js';
 import { useAdminProduct, useSaveProduct } from '../../api/admin.js';
 import { useCategories } from '../../api/catalog.js';
@@ -15,6 +21,8 @@ import { errorMessage } from '../../i18n/errors.js';
 type ProductStatus = 'DRAFT' | 'ON_SALE' | 'OFF_SALE';
 
 interface SkuRow {
+  /** 编辑模式保留既有 SKU id（否则后端会删除重建 SKU，购物车引用失效）。 */
+  id?: string;
   specName: string;
   price: string;
   stock: string;
@@ -45,6 +53,8 @@ export function AdminProductEditorPage() {
   const product = useAdminProduct(id ?? '');
   const categories = useCategories();
   const save = useSaveProduct(isNew ? 'create' : 'edit', id);
+  // 每个商品只回填一次：避免后台 refetch（如窗口聚焦）覆盖未保存的输入
+  const hydratedIdRef = useRef<string | null>(null);
 
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<ProductStatus>('DRAFT');
@@ -57,7 +67,8 @@ export function AdminProductEditorPage() {
 
   useEffect(() => {
     const data: ProductPublic | undefined = product.data;
-    if (!data) return;
+    if (!data || hydratedIdRef.current === data.id) return;
+    hydratedIdRef.current = data.id;
     setCategoryId(data.categoryId);
     setStatus(data.status);
     setNameZh(data.nameI18n.zh);
@@ -67,7 +78,13 @@ export function AdminProductEditorPage() {
     setImages(data.images.length > 0 ? data.images.map((image) => image.url) : ['']);
     setSkus(
       data.skus.length > 0
-        ? data.skus.map((sku) => ({ specName: sku.specName, price: String(sku.price), stock: String(sku.stock), skuCode: sku.skuCode }))
+        ? data.skus.map((sku) => ({
+            id: sku.id,
+            specName: sku.specName,
+            price: String(sku.price),
+            stock: String(sku.stock),
+            skuCode: sku.skuCode,
+          }))
         : [{ ...EMPTY_SKU }],
     );
   }, [product.data]);
@@ -78,23 +95,50 @@ export function AdminProductEditorPage() {
   }
 
   function submit() {
-    const input: CreateProductInput = {
+    const imageRows = images
+      .map((url) => url.trim())
+      .filter(Boolean)
+      .map((url, index) => ({ url, sort: index }));
+    const skuValues = (sku: SkuRow) => ({
+      specName: sku.specName.trim(),
+      price: Number(sku.price),
+      stock: Number(sku.stock),
+      skuCode: sku.skuCode.trim(),
+    });
+
+    if (isNew) {
+      const parsed = createProductSchema.safeParse({
+        categoryId,
+        status,
+        nameI18n: { zh: nameZh.trim(), en: nameEn.trim() },
+        descriptionI18n: { zh: descZh.trim(), en: descEn.trim() },
+        images: imageRows,
+        skus: skus.map(skuValues),
+      });
+      if (!parsed.success) {
+        toast.show(t('admin.formInvalid'), 'danger');
+        return;
+      }
+      save.mutate(parsed.data, {
+        onSuccess: () => {
+          toast.show(t('admin.saved'));
+          navigate('/admin/products');
+        },
+        onError: toastError,
+      });
+      return;
+    }
+
+    // 编辑：保留既有 SKU id 并用 updateProductSchema 校验（id 稳定，购物车引用不失效）
+    const payload: UpdateProductInput = {
       categoryId,
       status,
       nameI18n: { zh: nameZh.trim(), en: nameEn.trim() },
       descriptionI18n: { zh: descZh.trim(), en: descEn.trim() },
-      images: images
-        .map((url) => url.trim())
-        .filter(Boolean)
-        .map((url, index) => ({ url, sort: index })),
-      skus: skus.map((sku) => ({
-        specName: sku.specName.trim(),
-        price: Number(sku.price),
-        stock: Number(sku.stock),
-        skuCode: sku.skuCode.trim(),
-      })),
+      images: imageRows,
+      skus: skus.map((sku) => ({ ...skuValues(sku), ...(sku.id ? { id: sku.id } : {}) })),
     };
-    const parsed = createProductSchema.safeParse(input);
+    const parsed = updateProductSchema.safeParse(payload);
     if (!parsed.success) {
       toast.show(t('admin.formInvalid'), 'danger');
       return;

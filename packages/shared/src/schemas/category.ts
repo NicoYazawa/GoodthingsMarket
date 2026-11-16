@@ -28,5 +28,6 @@ export interface CategoryNode {
   slug: string;
   nameI18n: { zh: string; en: string };
   sort: number;
+  parentId: string | null;
   children: CategoryNode[];
 }

@@ -96,8 +96,13 @@ export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
 
 /** 管理端发货：物流单号必填，承运商可选。 */
 export const shipOrderSchema = z.object({
-  trackingNo: z.string().min(1).max(64),
-  carrier: z.string().max(50).optional(),
+  trackingNo: z.string().trim().min(1).max(64),
+  carrier: z
+    .string()
+    .trim()
+    .max(50)
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
 });
 export type ShipOrderInput = z.infer<typeof shipOrderSchema>;
 

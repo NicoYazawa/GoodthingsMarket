@@ -112,6 +112,8 @@
 - 发货规则：仅 `PAID` 订单可发货（`trackingNo` 必填、`carrier` 可选）；发货后订单变 `SHIPPED`，买家端订单详情展示物流信息；`SHIPPED` 满 7 天由后台扫描器自动 `COMPLETED`。
 - 数据看板（recharts）与 AI 导购归里程碑 6，当前为入口占位。
 
+商品管理复用既有 `/api/admin/products*` 接口，另有 `GET /api/admin/products/:id`（编辑器回填，可读任意状态）。
+
 管理端订单 API（均需 ADMIN）：
 
 | 方法 | 路径 | 说明 |

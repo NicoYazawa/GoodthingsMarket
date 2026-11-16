@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  createCategorySchema,
-  updateCategorySchema,
-  type CategoryNode,
-  type CreateCategoryInput,
-  type UpdateCategoryInput,
-} from '@gm/shared';
+import { createCategorySchema, updateCategorySchema, type CategoryNode } from '@gm/shared';
 import { ApiError } from '../../api/client.js';
 import { useCreateCategory, useDeleteCategory, useUpdateCategory } from '../../api/admin.js';
 import { useCategories } from '../../api/catalog.js';
@@ -19,6 +13,7 @@ import { errorMessage } from '../../i18n/errors.js';
 
 interface FlatCategory {
   id: string;
+  parentId: string | null;
   slug: string;
   nameZh: string;
   nameEn: string;
@@ -28,7 +23,7 @@ interface FlatCategory {
 
 function flatten(nodes: CategoryNode[] | undefined, depth = 0): FlatCategory[] {
   return (nodes ?? []).flatMap((node) => [
-    { id: node.id, slug: node.slug, nameZh: node.nameI18n.zh, nameEn: node.nameI18n.en, sort: node.sort, depth },
+    { id: node.id, parentId: node.parentId, slug: node.slug, nameZh: node.nameI18n.zh, nameEn: node.nameI18n.en, sort: node.sort, depth },
     ...flatten(node.children, depth + 1),
   ]);
 }
@@ -50,6 +45,18 @@ export function AdminCategoriesPage() {
   const [sort, setSort] = useState('0');
 
   const flat = flatten(categories.data);
+  // 父级下拉排除自身与后代（后端会拒绝循环引用）
+  const excludedIds = new Set<string>();
+  if (editId) {
+    const collect = (parent: string) => {
+      for (const row of flat.filter((item) => item.parentId === parent)) {
+        excludedIds.add(row.id);
+        collect(row.id);
+      }
+    };
+    excludedIds.add(editId);
+    collect(editId);
+  }
   const pending = createCategory.isPending || updateCategory.isPending;
 
   function toastError(error: unknown) {
@@ -72,7 +79,7 @@ export function AdminCategoriesPage() {
     setSlug(row.slug);
     setNameZh(row.nameZh);
     setNameEn(row.nameEn);
-    setParentId('');
+    setParentId(row.parentId ?? '');
     setSort(String(row.sort));
     setFormOpen(true);
   }
@@ -85,13 +92,14 @@ export function AdminCategoriesPage() {
       ...(parentId ? { parentId } : {}),
     };
     if (editId) {
-      const parsed = updateCategorySchema.safeParse(base);
+      // 编辑：显式提交 parentId（空串 = 移回根级 → null）
+      const parsed = updateCategorySchema.safeParse({ ...base, parentId: parentId || null });
       if (!parsed.success) {
         toast.show(t('admin.formInvalid'), 'danger');
         return;
       }
       updateCategory.mutate(
-        { id: editId, input: parsed.data as UpdateCategoryInput },
+        { id: editId, input: parsed.data },
         {
           onSuccess: () => {
             toast.show(t('admin.categoryUpdated'));
@@ -107,7 +115,7 @@ export function AdminCategoriesPage() {
       toast.show(t('admin.formInvalid'), 'danger');
       return;
     }
-    createCategory.mutate(parsed.data as CreateCategoryInput, {
+    createCategory.mutate(parsed.data, {
       onSuccess: () => {
         toast.show(t('admin.categoryCreated'));
         setFormOpen(false);
@@ -152,7 +160,7 @@ export function AdminCategoriesPage() {
                 className="h-10 rounded-card border border-line bg-card px-3 text-sm"
               >
                 <option value="">{t('admin.rootCategory')}</option>
-                {flat.map((row) => (
+                {flat.filter((row) => !excludedIds.has(row.id)).map((row) => (
                   <option key={row.id} value={row.id}>
                     {'— '.repeat(row.depth)}
                     {row.nameZh}
@@ -180,7 +188,7 @@ export function AdminCategoriesPage() {
       ) : categories.isError ? (
         <EmptyState title={t('admin.loadFailed')} action={<Button onClick={() => void categories.refetch()}>{t('common.retry')}</Button>} />
       ) : flat.length === 0 ? (
-        <EmptyState title={t('admin.empty')} />
+        <EmptyState title={t('admin.emptyCategories')} />
       ) : (
         <ul className="divide-y divide-line rounded-box border border-line bg-card">
           {flat.map((row) => (

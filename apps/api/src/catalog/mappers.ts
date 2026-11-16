@@ -7,6 +7,7 @@ export function toCategoryNode(c: Category, children: CategoryNode[]): CategoryN
     slug: c.slug,
     nameI18n: c.nameI18n as unknown as { zh: string; en: string },
     sort: c.sort,
+    parentId: c.parentId,
     children,
   };
 }

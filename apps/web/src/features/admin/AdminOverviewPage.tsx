@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAdminOrders, useAdminProducts } from '../../api/admin.js';
+import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Spinner } from '../../components/ui/Spinner.js';
 
@@ -19,7 +20,22 @@ export function AdminOverviewPage() {
     );
   }
   if (products.isError || orders.isError || pendingShip.isError) {
-    return <EmptyState title={t('admin.overviewLoadFailed')} />;
+    return (
+      <EmptyState
+        title={t('admin.overviewLoadFailed')}
+        action={(
+          <Button
+            onClick={() => {
+              void products.refetch();
+              void orders.refetch();
+              void pendingShip.refetch();
+            }}
+          >
+            {t('common.retry')}
+          </Button>
+        )}
+      />
+    );
   }
 
   const cards = [

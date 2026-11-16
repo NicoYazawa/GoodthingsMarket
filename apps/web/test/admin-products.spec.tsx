@@ -125,6 +125,7 @@ describe('AdminProductEditorPage', () => {
     await user.clear(screen.getByLabelText('库存'));
     await user.type(screen.getByLabelText('库存'), '10');
     await user.type(screen.getByLabelText('编码'), 'BD-1');
+    await user.type(screen.getByLabelText('图片 URL'), 'https://example.com/1.jpg');
     await user.click(screen.getByRole('button', { name: '保存' }));
 
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.url.endsWith('/admin/products'))).toBe(true));
@@ -133,6 +134,7 @@ describe('AdminProductEditorPage', () => {
       categoryId: 'c1',
       nameI18n: { zh: '云感四件套', en: 'Cloud Set' },
       status: 'DRAFT',
+      images: [{ url: 'https://example.com/1.jpg', sort: 0 }],
       skus: [{ specName: '奶油白', price: 399, stock: 10, skuCode: 'BD-1' }],
     });
   });
@@ -150,5 +152,7 @@ describe('AdminProductEditorPage', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH' && call.url.includes('/api/admin/products/p1'))).toBe(true));
     const patch = calls.find((call) => call.method === 'PATCH')!;
     expect(patch.body).toMatchObject({ nameI18n: { zh: '云感四件套 Pro', en: 'Cloud Set' } });
+    // 编辑必须保留既有 SKU id（否则后端删除重建 SKU，购物车引用失效）
+    expect((patch.body as { skus: Array<{ id?: string }> }).skus[0]?.id).toBe('sku-1');
   });
 });

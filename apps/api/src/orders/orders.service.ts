@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   AdminOrderDetail,
+  AdminOrderListItem,
   AdminOrderListQuery,
   CreateOrderInput,
   OrderDetail,
@@ -151,7 +152,7 @@ export class OrdersService {
 
   // ---------- 管理端 ----------
 
-  async listAll(q: AdminOrderListQuery): Promise<{ items: unknown[]; total: number; page: number; limit: number }> {
+  async listAll(q: AdminOrderListQuery): Promise<{ items: AdminOrderListItem[]; total: number; page: number; limit: number }> {
     const where = {
       ...(q.status ? { status: q.status } : {}),
       ...(q.orderNo ? { orderNo: { contains: q.orderNo } } : {}),

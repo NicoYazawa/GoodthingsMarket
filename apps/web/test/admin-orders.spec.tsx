@@ -59,7 +59,7 @@ interface Recorded {
   body?: unknown;
 }
 
-function mockFetch() {
+function mockFetch(orderOverride: Record<string, unknown> = {}) {
   const calls: Recorded[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
@@ -70,7 +70,7 @@ function mockFetch() {
     if (url.includes('/api/admin/orders/o1/ship')) {
       return json({ order: { ...ORDER, status: 'SHIPPED', trackingNo: 'SF123', carrier: '顺丰' }, user: BUYER });
     }
-    if (url.includes('/api/admin/orders/o1')) return json({ order: ORDER, user: BUYER });
+    if (url.includes('/api/admin/orders/o1')) return json({ order: { ...ORDER, ...orderOverride }, user: BUYER });
     if (url.includes('/api/admin/orders')) {
       return json({
         items: [{ ...ORDER, user: { id: 'u1', name: '买家', email: 'buyer@b.com' } }],
@@ -118,6 +118,13 @@ describe('AdminOrdersPage', () => {
 });
 
 describe('AdminOrderDetailPage', () => {
+  it('非 PAID（已发货）订单不展示发货表单', async () => {
+    mockFetch({ status: 'SHIPPED', trackingNo: 'SF1' });
+    renderAdmin('/admin/orders/o1');
+    expect(await screen.findByText('GM202611160001')).toBeInTheDocument();
+    expect(screen.queryByLabelText('物流单号')).not.toBeInTheDocument();
+  });
+
   it('PAID 订单：填物流信息 → POST ship（body 含 trackingNo/carrier）', async () => {
     const { calls } = mockFetch();
     renderAdmin('/admin/orders/o1');

@@ -121,7 +121,7 @@ export function AdminOrdersPage() {
       ) : orders.isError ? (
         <EmptyState title={t('admin.loadFailed')} action={<Button onClick={() => void orders.refetch()}>{t('common.retry')}</Button>} />
       ) : total === 0 ? (
-        <EmptyState title={t('admin.empty')} />
+        <EmptyState title={t('admin.emptyOrders')} />
       ) : (
         <>
           <ul className="space-y-3">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminOrderListQuerySchema, shipOrderSchema, type OrderDetail } from './order.js';
+import { adminOrderListQuerySchema, shipOrderSchema } from './order.js';
 
 describe('admin order schemas', () => {
   it('列表查询：默认 page=1/limit=20，status/orderNo 可选', () => {
@@ -15,11 +15,5 @@ describe('admin order schemas', () => {
     expect(shipOrderSchema.parse({ trackingNo: 'SF123' })).toEqual({ trackingNo: 'SF123' });
     expect(() => shipOrderSchema.parse({ trackingNo: '' })).toThrow();
     expect(() => shipOrderSchema.parse({ trackingNo: 'SF123', carrier: '顺丰' })).not.toThrow();
-  });
-
-  it('OrderDetail 类型包含物流字段（编译期契约）', () => {
-    const detail = { trackingNo: null, carrier: null } as Partial<OrderDetail>;
-    expect(detail.trackingNo).toBeNull();
-    expect(detail.carrier).toBeNull();
   });
 });

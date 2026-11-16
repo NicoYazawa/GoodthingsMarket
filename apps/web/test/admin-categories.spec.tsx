@@ -98,6 +98,8 @@ describe('AdminCategoriesPage', () => {
     await user.type(screen.getByLabelText('中文名称'), '家居生活');
     await user.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH' && call.url.includes('/api/admin/categories/c1'))).toBe(true));
+    const patch = calls.find((call) => call.method === 'PATCH')!;
+    expect(patch.body).toMatchObject({ parentId: null, nameI18n: { zh: '家居生活' } });
 
     await user.click(screen.getAllByRole('button', { name: '删除' })[0]!);
     await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.url.includes('/api/admin/categories/c1'))).toBe(true));

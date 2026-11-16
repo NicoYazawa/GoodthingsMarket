@@ -7,6 +7,7 @@ import type {
   AdminOrderListQuery,
   CreateCategoryInput,
   CreateProductInput,
+  UpdateProductInput,
   ProductPublic,
   ShipOrderInput,
   UpdateCategoryInput,
@@ -74,6 +75,7 @@ export function useAdminProduct(id: string) {
     queryFn: () => apiFetchAuthed<ProductPublic>(`/admin/products/${id}`),
     enabled: id.length > 0,
     staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -86,6 +88,8 @@ export function useSetProductStatus() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminProductsRoot });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['product'] });
     },
   });
 }
@@ -93,13 +97,15 @@ export function useSetProductStatus() {
 export function useSaveProduct(mode: 'create' | 'edit', id?: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateProductInput) =>
+    mutationFn: (input: CreateProductInput | UpdateProductInput) =>
       mode === 'create'
         ? apiFetchAuthed<Record<string, unknown>>('/admin/products', { method: 'POST', json: input })
         : apiFetchAuthed<Record<string, unknown>>(`/admin/products/${id ?? ''}`, { method: 'PATCH', json: input }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminProductsRoot });
       if (id) void queryClient.invalidateQueries({ queryKey: queryKeys.adminProduct(id) });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['product'] });
     },
   });
 }

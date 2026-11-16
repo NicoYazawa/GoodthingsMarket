@@ -58,7 +58,7 @@ describe('admin orders', () => {
   const auth = (r: request.Test, token: string) => r.set('Authorization', `Bearer ${token}`);
 
   async function createOrder(token: string): Promise<string> {
-    const userId = (await prisma.user.findFirstOrThrow()).id;
+    const userId = (await prisma.user.findFirstOrThrow({ where: { email: 'a@b.com' } })).id;
     const address = await prisma.address.create({
       data: {
         userId,
@@ -157,5 +157,61 @@ describe('admin orders', () => {
 
     const invalid = await auth(request(app.getHttpServer()).post(`/api/admin/orders/${pendingId}/ship`), admin).send({ trackingNo: '' });
     expect(invalid.status).toBe(400);
+  });
+  it('列表：orderNo 子串过滤 + limit=2&page=2 分页 + limit>50 → 400', async () => {
+    const token = await userToken();
+    await createOrder(token);
+    await createOrder(token);
+    await createOrder(token);
+    const admin = await adminToken();
+
+    const all = await auth(request(app.getHttpServer()).get('/api/admin/orders'), admin);
+    expect(all.body.total).toBe(3);
+    const prefix = String(all.body.items[0].orderNo).slice(0, 8);
+    const byPrefix = await auth(request(app.getHttpServer()).get(`/api/admin/orders?orderNo=${prefix}`), admin);
+    expect(byPrefix.status).toBe(200);
+    expect(byPrefix.body.total).toBe(3); // 子串匹配：精确匹配实现会得到 0
+
+    const page2 = await auth(request(app.getHttpServer()).get('/api/admin/orders?limit=2&page=2'), admin);
+    expect(page2.body.items).toHaveLength(1);
+    expect(page2.body.limit).toBe(2);
+
+    const tooBig = await auth(request(app.getHttpServer()).get('/api/admin/orders?limit=100'), admin);
+    expect(tooBig.status).toBe(400);
+  });
+
+  it('发货负例：未知订单 404；超长/空白单号 400；CUSTOMER POST 403；并发发货只成功一次', async () => {
+    const token = await userToken();
+    const orderId = await createOrder(token);
+    const admin = await adminToken();
+    await markPaid(orderId);
+
+    const unknown = await auth(request(app.getHttpServer()).post('/api/admin/orders/nope/ship'), admin).send({ trackingNo: 'X' });
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.code).toBe('ORDER_NOT_FOUND');
+
+    const longTracking = await auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), admin).send({
+      trackingNo: 'a'.repeat(65),
+    });
+    expect(longTracking.status).toBe(400);
+
+    const longCarrier = await auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), admin).send({
+      trackingNo: 'SF1',
+      carrier: 'b'.repeat(51),
+    });
+    expect(longCarrier.status).toBe(400);
+
+    const blank = await auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), admin).send({ trackingNo: '   ' });
+    expect(blank.status).toBe(400);
+
+    const customer = await auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), token).send({ trackingNo: 'X' });
+    expect(customer.status).toBe(403);
+
+    const [first, second] = await Promise.all([
+      auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), admin).send({ trackingNo: 'SF1' }),
+      auth(request(app.getHttpServer()).post(`/api/admin/orders/${orderId}/ship`), admin).send({ trackingNo: 'SF2' }),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([200, 409]);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe('SHIPPED');
   });
 });
