@@ -6,7 +6,7 @@ export const zhCN = {
   },
   nav: {
     home: '首页', shop: '全部好物', aiGuide: 'AI 导购', login: '登录', register: '注册',
-    logout: '退出登录', cart: '购物车', language: '语言', aiSoon: 'AI 导购将在里程碑 6 开放',
+    logout: '退出登录', cart: '购物车', language: '语言',
     orders: '我的订单', account: '个人中心', favSoon: '收藏功能将在里程碑 7 开放', admin: '管理后台',
   },
   auth: {
@@ -28,6 +28,7 @@ export const zhCN = {
     bannerAiCta: '开始 AI 导购',
   },
   plp: {
+    aiEntry: '进入 AI 导购',
     breadcrumb: '面包屑', breadcrumbHome: '首页', allProducts: '全部好物',
     filters: '筛选条件', categoryFilter: '分类', priceFilter: '价格',
     minPrice: '最低价', maxPrice: '最高价', apply: '确定',
@@ -35,7 +36,7 @@ export const zhCN = {
     sort: '排序', sortNewest: '综合', sortPriceAsc: '价格从低到高', sortPriceDesc: '价格从高到低',
     total: '共 {{count}} 件',
     tabsLabel: '搜索方式', tabStandard: '传统搜索', tabAi: 'AI 导购',
-    aiPlaceholder: 'AI 导购将在里程碑 6 开放（当前请使用传统搜索）',
+    aiPlaceholder: '描述你的场景、预算或品类，AI 会给出商品推荐（需登录）',
     searchPlaceholder: '搜索好物',
     pagination: '分页', prev: '上一页', next: '下一页',
     loadFailed: '商品加载失败，请稍后重试',
@@ -142,7 +143,7 @@ export const zhCN = {
   admin: {
     title: '管理后台', overview: '经营概览', products: '商品管理', categories: '分类管理', orders: '订单管理',
     analytics: '数据分析', analyticsSoon: 'M6', analyticsHint: '看板已上线：销售趋势、搜索/AI、商品、漏斗与用户分析。',
-    overviewTitle: '经营概览', overviewSub: '店铺真实数据概览（图表看板归里程碑 6）',
+    overviewTitle: '经营概览', overviewSub: '店铺真实数据概览；趋势图见数据分析看板',
     overviewLoadFailed: '概览数据加载失败，请稍后重试',
     productCount: '商品总数', orderCount: '订单总数', pendingShipCount: '待发货订单',
     forbidden: '需要管理员权限', forbiddenDesc: '当前账号没有访问管理后台的权限',

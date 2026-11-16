@@ -59,13 +59,14 @@ function renderPlp(initial = '/products') {
 }
 
 describe('PlpPage', () => {
-  it('渲染商品与总数；AI tab 为占位', async () => {
+  it('渲染商品与总数；AI tab 展示 /assistant 入口', async () => {
     mockApi();
     renderPlp();
     await waitFor(() => expect(screen.getByText('云感四件套')).toBeInTheDocument());
     expect(screen.getByText(/128/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('tab', { name: /AI/i }));
-    expect(screen.getByText(/里程碑 6|milestone 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/描述你的场景/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /AI 导购/ })).toHaveAttribute('href', '/assistant');
   });
 
   it('排序写回 URL 并重置 page；请求参数随之更新', async () => {

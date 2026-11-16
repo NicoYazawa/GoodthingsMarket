@@ -6,7 +6,7 @@ export const enUS = {
   },
   nav: {
     home: 'Home', shop: 'Shop', aiGuide: 'AI Guide', login: 'Sign in', register: 'Sign up',
-    logout: 'Sign out', cart: 'Cart', language: 'Language', aiSoon: 'AI Guide arrives in milestone 6',
+    logout: 'Sign out', cart: 'Cart', language: 'Language',
     orders: 'My Orders', account: 'My Account', favSoon: 'Favorites arrive in milestone 7', admin: 'Admin Console',
   },
   auth: {
@@ -28,6 +28,7 @@ export const enUS = {
     bannerAiCta: 'Start AI Guide',
   },
   plp: {
+    aiEntry: 'Open AI Guide',
     breadcrumb: 'Breadcrumb', breadcrumbHome: 'Home', allProducts: 'All products',
     filters: 'Filters', categoryFilter: 'Category', priceFilter: 'Price',
     minPrice: 'Min price', maxPrice: 'Max price', apply: 'Apply',
@@ -35,7 +36,7 @@ export const enUS = {
     sort: 'Sort', sortNewest: 'Recommended', sortPriceAsc: 'Price low to high', sortPriceDesc: 'Price high to low',
     total: '{{count}} items',
     tabsLabel: 'Search mode', tabStandard: 'Standard search', tabAi: 'AI Guide',
-    aiPlaceholder: 'AI Guide arrives in milestone 6 (please use standard search for now)',
+    aiPlaceholder: 'Describe your scenario, budget or category and AI will recommend products (sign-in required)',
     searchPlaceholder: 'Search good things',
     pagination: 'Pagination', prev: 'Prev', next: 'Next',
     loadFailed: 'Failed to load products, please retry',
@@ -142,7 +143,7 @@ export const enUS = {
   admin: {
     title: 'Admin Console', overview: 'Overview', products: 'Products', categories: 'Categories', orders: 'Orders',
     analytics: 'Analytics', analyticsSoon: 'M6', analyticsHint: 'Dashboard is live: sales trends, search/AI, products, funnel and users.',
-    overviewTitle: 'Store overview', overviewSub: 'Real store counters (charts arrive in milestone 6)',
+    overviewTitle: 'Store overview', overviewSub: 'Real store counters; charts live in the analytics dashboard',
     overviewLoadFailed: 'Failed to load overview data, please retry',
     productCount: 'Products', orderCount: 'Orders', pendingShipCount: 'Awaiting shipment',
     forbidden: 'Admin permission required', forbiddenDesc: 'This account cannot access the admin console',

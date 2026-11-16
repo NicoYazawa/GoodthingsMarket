@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export type PlpTab = 'standard' | 'ai';
 
-/** 双 tab：传统搜索（结果）/ AI 导购（里程碑 6 占位，不可提交）。 */
+/** 双 tab：传统搜索（结果）/ AI 导购（跳转 /assistant 页面）。 */
 export function SearchTabs({ value, onChange }: { value: PlpTab; onChange: (tab: PlpTab) => void }) {
   const { t } = useTranslation();
   const tabs: { id: PlpTab; label: string }[] = [

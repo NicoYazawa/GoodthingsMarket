@@ -98,7 +98,7 @@ export function HomePage() {
         )}
       </section>
 
-      {/* 4. AI 导购横幅（里程碑 6 开放） */}
+      {/* 4. AI 导购横幅（跳转 /assistant） */}
       <section className="flex flex-col items-center justify-between gap-6 rounded-box bg-brand px-10 py-10 text-white md:flex-row">
         <div>
           <h2 className="text-xl font-bold">✦ {t('home.bannerAiTitle')}</h2>

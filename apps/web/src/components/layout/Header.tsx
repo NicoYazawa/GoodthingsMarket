@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/useAuth.js';
 import { useCartItemCount } from '../../api/cart.js';
-import { useToast } from '../ui/Toast.js';
 import { switchLanguage } from '../../i18n/index.js';
 
 export function Header() {
@@ -11,7 +10,6 @@ export function Header() {
   const navigate = useNavigate();
   const { user, status, signOut } = useAuth();
   const cartCount = useCartItemCount();
-  const toast = useToast();
   const [q, setQ] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -37,13 +35,12 @@ export function Header() {
             aria-label={t('common.search')}
             className="h-10 w-full rounded-pill border border-line bg-bg px-4 text-sm focus-visible:outline-2 focus-visible:outline-accent"
           />
-          <button
-            type="button"
-            onClick={() => toast.show(t('nav.aiSoon'))}
-            className="h-10 shrink-0 rounded-pill border border-accent px-4 text-sm font-semibold text-accent"
+          <Link
+            to="/assistant"
+            className="h-10 shrink-0 rounded-pill border border-accent px-4 text-sm font-semibold text-accent leading-[40px]"
           >
             ✦ {t('nav.aiGuide')}
-          </button>
+          </Link>
         </form>
         <button
           type="button"

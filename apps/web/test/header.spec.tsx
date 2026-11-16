@@ -76,8 +76,8 @@ describe('Header', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('搜索'), '杯子{Enter}');
     expect(screen.getByTestId('location').textContent).toBe('/products?q=%E6%9D%AF%E5%AD%90');
-    await user.click(screen.getByRole('button', { name: /AI 导购/ }));
-    expect(await screen.findByRole('status')).toHaveTextContent('AI 导购将在里程碑 6 开放');
+    await user.click(screen.getByRole('link', { name: /AI 导购/ }));
+    expect(screen.getByTestId('location').textContent).toBe('/assistant');
   });
 
   it('已登录显示用户名、真实角标与下拉菜单（订单/个人中心/退出）', async () => {
