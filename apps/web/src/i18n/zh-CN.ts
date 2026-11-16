@@ -140,6 +140,10 @@ export const zhCN = {
     descZh: '中文描述', descEn: '英文描述', formInvalid: '请填写完整的商品信息（名称、分类、至少一个有效 SKU）',
     saved: '商品已保存', statusChanged: '商品状态已更新', loadFailed: '加载失败，请稍后重试',
     empty: '暂无商品', skuCount: 'SKU', stockTotal: '总库存',
+    categoriesTitle: '分类管理', categoriesSub: '维护商品分类树（slug 用于 URL）',
+    newCategory: '新增分类', editCategory: '编辑分类', parentCategory: '上级分类', rootCategory: '设为根级',
+    slug: 'slug', sort: '排序', delete: '删除', deleteCategoryConfirm: '确认删除该分类？',
+    categoryCreated: '分类已创建', categoryUpdated: '分类已更新', categoryDeleted: '分类已删除',
   },
   footer: {
     guide: '购物指南', shipping: '配送说明', service: '售后服务', about: '关于好物',

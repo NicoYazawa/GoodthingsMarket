@@ -140,6 +140,10 @@ export const enUS = {
     descZh: 'Chinese description', descEn: 'English description', formInvalid: 'Please complete the product info (name, category, at least one valid SKU)',
     saved: 'Product saved', statusChanged: 'Product status updated', loadFailed: 'Failed to load, please retry',
     empty: 'No products yet', skuCount: 'SKUs', stockTotal: 'Stock',
+    categoriesTitle: 'Categories', categoriesSub: 'Maintain the category tree (slug is used in URLs)',
+    newCategory: 'New category', editCategory: 'Edit category', parentCategory: 'Parent category', rootCategory: 'Root level',
+    slug: 'slug', sort: 'Sort', delete: 'Delete', deleteCategoryConfirm: 'Delete this category?',
+    categoryCreated: 'Category created', categoryUpdated: 'Category updated', categoryDeleted: 'Category deleted',
   },
   footer: {
     guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
