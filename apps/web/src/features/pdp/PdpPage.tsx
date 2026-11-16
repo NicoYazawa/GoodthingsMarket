@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ export function PdpPage() {
   const [skuId, setSkuId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
 
-  // 换不同商品时清空已选规格
+  // 鎹笉鍚屽晢鍝佹椂娓呯┖宸查€夎鏍?
   useEffect(() => {
     setSkuId(null);
     setQuantity(1);
@@ -68,7 +68,7 @@ export function PdpPage() {
       navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
       return;
     }
-    if (status !== 'authed') return; // 启动续期中：按钮已 disabled，不误判为游客
+    if (status !== 'authed') return; // 鍚姩缁湡涓細鎸夐挳宸?disabled锛屼笉璇垽涓烘父瀹?
 
     try {
       await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
@@ -85,7 +85,7 @@ export function PdpPage() {
       ? { text: t('pdp.oot'), className: 'text-ink-3' }
       : selectedSku.stock <= 10
         ? { text: t('pdp.lowStock', { count: selectedSku.stock }), className: 'text-danger' }
-        : { text: `${t('pdp.inStock')} · ${t('pdp.stockUnit', { count: selectedSku.stock })}`, className: 'text-success' }
+        : { text: `${t('pdp.inStock')} 路 ${t('pdp.stockUnit', { count: selectedSku.stock })}`, className: 'text-success' }
     : null;
 
   return (
@@ -117,24 +117,28 @@ export function PdpPage() {
 
           {stockLine && <p className={`mt-4 text-sm font-medium ${stockLine.className}`}>{stockLine.text}</p>}
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <div>
-              <p className="mb-2 text-sm font-semibold text-ink">{t('pdp.qty')}</p>
-              <QuantityStepper value={quantity} min={1} max={maxQuantity} onChange={setQuantity} />
+          <div className="mt-6 space-y-2">
+            <div className="flex flex-wrap items-center gap-4">
+              <div>
+                <p className="mb-2 text-sm font-semibold text-ink">{t('pdp.qty')}</p>
+                <QuantityStepper value={quantity} min={1} max={maxQuantity} onChange={setQuantity} />
+              </div>
+              <Button
+                className="mt-5 flex-1"
+                disabled={!selectedSku || selectedSku.stock === 0 || status === 'loading'}
+                onClick={() => void addToCart()}
+              >
+                {selectedSku?.stock === 0 ? t('pdp.oot') : t('pdp.addToCart')}
+              </Button>
             </div>
-            <Button
-              className="mt-5 flex-1"
-              disabled={!selectedSku || selectedSku.stock === 0 || status === 'loading'}
-              onClick={() => void addToCart()}
-            >
-              {selectedSku?.stock === 0 ? t('pdp.oot') : t('pdp.addToCart')}
-            </Button>
+            {/* 未选规格时按钮为禁用态（点击不会触发任何事件）——给出明确提示，避免误以为加购坏了 */}
+            {!selectedSku && <p className="text-xs text-ink-3">{t('pdp.selectSpecHint')}</p>}
           </div>
 
           <ul className="mt-6 flex flex-wrap gap-4 rounded-card bg-brand-soft px-4 py-3 text-xs text-brand">
-            <li>✓ {t('pdp.shipFree')}</li>
-            <li>◷ {t('pdp.ship48')}</li>
-            <li>↺ {t('pdp.return7')}</li>
+            <li>鉁?{t('pdp.shipFree')}</li>
+            <li>鈼?{t('pdp.ship48')}</li>
+            <li>鈫?{t('pdp.return7')}</li>
           </ul>
         </div>
       </div>

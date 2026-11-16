@@ -51,7 +51,7 @@ export const enUS = {
   },
   pdp: {
     color: 'Color', size: 'Size', specName: 'Spec', unselected: 'Select',
-    qty: 'Quantity', addToCart: 'Add to Cart', added: 'Added to cart',
+    qty: 'Quantity', addToCart: 'Add to Cart', added: 'Added to cart', selectSpecHint: 'Select the options first, then you can add it to cart',
     inStock: 'In stock', stockUnit: '{{count}} in stock', lowStock: 'Only {{count}} left', oot: 'Restocking',
     shipFree: 'Free shipping', ship48: 'Ships in 48h', return7: '7-day returns',
     tablist: 'Product information', tabDesc: 'Details', tabSpec: 'Specifications', tabReviews: 'Reviews',
