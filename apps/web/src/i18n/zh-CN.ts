@@ -122,6 +122,13 @@ export const zhCN = {
     secureTip: '支付由支付宝 / Stripe 安全处理，本站不存储你的支付信息',
     loadFailed: '订单加载失败，请稍后重试',
   },
+  assistant: {
+    title: 'AI 导购', sub: '用自然语言描述需求，帮你挑商品（需登录）',
+    welcome: '试试描述你的需求，例如预算、场景或品类。',
+    example1: '200 元以内适合通勤的蓝牙耳机', example2: '想买一套亲肤的床品',
+    inputLabel: '需求描述', inputPlaceholder: '例如：200 元以内适合通勤的蓝牙耳机', send: '发送', thinking: 'AI 正在思考…',
+    fallbackNote: 'AI 暂不可用，以下为普通搜索结果', error: 'AI 导购暂时不可用，请稍后再试',
+  },
   admin: {
     title: '管理后台', overview: '经营概览', products: '商品管理', categories: '分类管理', orders: '订单管理',
     analytics: '数据分析', analyticsSoon: '里程碑 6', analyticsHint: '趋势/漏斗/商品与用户分析将在里程碑 6 接入（recharts）。',

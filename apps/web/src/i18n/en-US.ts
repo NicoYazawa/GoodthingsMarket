@@ -122,6 +122,13 @@ export const enUS = {
     secureTip: 'Payments are securely handled by Alipay / Stripe. We never store your payment details.',
     loadFailed: 'Failed to load order, please retry',
   },
+  assistant: {
+    title: 'AI Guide', sub: 'Describe what you need in natural language (sign-in required)',
+    welcome: 'Try describing your budget, scenario or category.',
+    example1: 'Bluetooth earbuds under 200 for commuting', example2: 'Soft bedding set',
+    inputLabel: 'Your request', inputPlaceholder: 'e.g. noise-cancelling earbuds under 200', send: 'Send', thinking: 'AI is thinking…',
+    fallbackNote: 'AI is temporarily unavailable, showing keyword search results', error: 'AI assistant is temporarily unavailable, please retry later',
+  },
   admin: {
     title: 'Admin Console', overview: 'Overview', products: 'Products', categories: 'Categories', orders: 'Orders',
     analytics: 'Analytics', analyticsSoon: 'Milestone 6', analyticsHint: 'Trends, funnels, product and user analytics arrive in milestone 6 (recharts).',

@@ -12,6 +12,7 @@ import { CheckoutPage } from './features/checkout/CheckoutPage.js';
 import { OrdersPage } from './features/orders/OrdersPage.js';
 import { OrderDetailPage } from './features/orders/OrderDetailPage.js';
 import { PayPage } from './features/pay/PayPage.js';
+import { AssistantPage } from './features/assistant/AssistantPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
 import { AdminGuard } from './features/admin/AdminGuard.js';
 import { AdminLayout } from './features/admin/AdminLayout.js';
@@ -68,6 +69,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <OrderDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assistant"
+          element={
+            <ProtectedRoute>
+              <AssistantPage />
             </ProtectedRoute>
           }
         />
