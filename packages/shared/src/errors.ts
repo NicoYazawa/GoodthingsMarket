@@ -32,6 +32,7 @@ export const ErrorCodes = {
   PAYMENT_ALREADY_PAID: 'PAYMENT_ALREADY_PAID',
   ASSISTANT_RATE_LIMITED: 'ASSISTANT_RATE_LIMITED',
   ASSISTANT_FAILED: 'ASSISTANT_FAILED',
+  RATE_LIMITED: 'RATE_LIMITED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

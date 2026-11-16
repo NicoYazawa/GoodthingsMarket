@@ -5,6 +5,7 @@ import type { LoginInput, RegisterInput, UserPublic } from '@gm/shared';
 import { apiFetch, setAccessToken, tryRefresh } from '../api/client.js';
 import { signIn as signInRequest, signOutReq, signUp as signUpRequest } from '../api/auth.js';
 import { AuthContext, type AuthStatus } from './useAuth.js';
+import { setTrackingAuthResolved } from '../lib/track.js';
 
 /**
  * 启动期的单飞（single-flight）会话恢复。
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled || epoch !== epochRef.current) return;
       setUserState(booted);
       setStatus(booted ? 'authed' : 'guest');
+      setTrackingAuthResolved();
     });
     return () => {
       cancelled = true;

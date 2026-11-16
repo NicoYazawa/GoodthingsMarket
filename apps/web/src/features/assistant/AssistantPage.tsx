@@ -74,11 +74,7 @@ export function AssistantPage() {
               <p className="max-w-[80%] rounded-box bg-brand px-4 py-2.5 text-sm text-white">{message.text}</p>
             ) : (
               <div className="max-w-[90%] space-y-3">
-                {message.fallback && (
-                  <p role="status" className="rounded-card bg-accent-soft px-3 py-2 text-xs text-accent-strong">
-                    {t('assistant.fallbackNote')}
-                  </p>
-                )}
+
                 <p className="rounded-box border border-line bg-card px-4 py-2.5 text-sm text-ink">{message.text}</p>
                 {message.products && message.products.length > 0 && (
                   <ul className="grid gap-3 sm:grid-cols-2">
@@ -126,7 +122,7 @@ export function AssistantPage() {
           maxLength={500}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               send();
             }

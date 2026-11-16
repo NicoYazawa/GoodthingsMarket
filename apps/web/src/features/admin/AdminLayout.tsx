@@ -38,10 +38,6 @@ export function AdminLayout() {
               {t(item.labelKey)}
             </NavLink>
           ))}
-          <span className="flex items-center justify-between rounded-card px-3 py-2 text-sm text-white/35">
-            {t('admin.analytics')}
-            <span className="rounded-pill bg-white/10 px-2 py-0.5 text-[10px]">{t('admin.analyticsSoon')}</span>
-          </span>
         </nav>
         <div className="border-t border-white/10 px-5 py-4 text-xs text-white/60">
           <p className="truncate">{user?.name}</p>

@@ -87,6 +87,14 @@ describe('analytics events', () => {
     expect(missingProduct.body.code).toBe('VALIDATION_FAILED');
   });
 
+  it('metadata 过大 → 400（防大 payload 滥用）', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/events/track-public')
+      .send({ type: 'SEARCH', source: 'STANDARD', query: 'x', metadata: { payload: 'a'.repeat(3_000) } });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
   it('非法 type/source → 400', async () => {
     const badType = await request(app.getHttpServer())
       .post('/api/events/track-public')

@@ -21,5 +21,6 @@ export const enUS = {
     PAYMENT_AMOUNT_MISMATCH: 'Payment amount mismatch', PAYMENT_NOT_CONFIGURED: 'Payment provider is not configured',
     PAYMENT_ORDER_NOT_PAYABLE: 'This order cannot be paid now', PAYMENT_ALREADY_PAID: 'Order already paid',
     ASSISTANT_RATE_LIMITED: 'Too many AI requests, please try again shortly', ASSISTANT_FAILED: 'AI assistant is temporarily unavailable',
+    RATE_LIMITED: 'Too many requests, please try again shortly',
   },
 } as const;

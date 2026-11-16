@@ -5,12 +5,10 @@ import { ProductCard } from '../../components/catalog/ProductCard.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Spinner } from '../../components/ui/Spinner.js';
-import { useToast } from '../../components/ui/Toast.js';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const toast = useToast();
   const lang = i18n.language === 'zh-CN' ? 'zh' : 'en';
   const categories = useCategories();
   const hot = useProducts({ page: 1, limit: 8, sort: 'newest' });
@@ -113,9 +111,9 @@ export function HomePage() {
             ))}
           </div>
         </div>
-        <Button variant="secondary" className="border-white/40 text-white hover:border-white hover:text-white" onClick={() => toast.show(t('nav.aiSoon'))}>
+        <Link to="/assistant" className="inline-flex items-center justify-center rounded-pill border border-white/40 px-6 py-2.5 text-[15px] font-semibold text-white hover:border-white">
           {t('home.bannerAiCta')}
-        </Button>
+        </Link>
       </section>
     </div>
   );

@@ -121,9 +121,9 @@ describe('AdminAnalyticsPage', () => {
     expect(screen.getAllByText('云感四件套').length).toBeGreaterThan(0);
     expect(screen.getByText('奶油白')).toBeInTheDocument();
     // 漏斗
-    expect(screen.getByText('PRODUCT_VIEW')).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument();
-    // 用户
+    expect(screen.getByText('浏览商品')).toBeInTheDocument();
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0);
+    // 图表容器与 AI 榜单\n    expect(screen.getByTestId('trend-chart')).toBeInTheDocument();\n    expect(screen.getByTestId('category-donut')).toBeInTheDocument();\n    expect(screen.getByTestId('registration-line')).toBeInTheDocument();\n    expect(screen.getByText('AI 推荐点击 Top')).toBeInTheDocument();\n    expect(screen.getByText('浏览 Top')).toBeInTheDocument();\n    expect(screen.getByText('转化率')).toBeInTheDocument();\n\n    // 用户
     expect(screen.getByText('复购率')).toBeInTheDocument();
 
     expect(calls.some((call) => call.url.includes('/api/admin/analytics?days=7'))).toBe(true);

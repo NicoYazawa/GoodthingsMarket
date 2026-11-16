@@ -137,11 +137,11 @@ export const zhCN = {
     searchVsAi: '搜索 vs AI 导购', standardQueries: '传统搜索次数', aiQueriesLabel: 'AI 调用次数', standardClicks: '搜索来源点击', aiClicks: 'AI 推荐点击',
     topQueries: '热门搜索词 Top 10', zeroResultQueries: '无结果搜索（需求缺口）',
     products: '商品分析', topSold: '热销 Top', lowStock: '低库存预警', product: '商品', spec: '规格', stock: '库存', zeroSales: '零动销商品数',
-    funnel: '转化漏斗', users: '用户分析', newUsers: '新客下单', returningUsers: '老客下单', repeatRate: '复购率', avgOrders: '平均下单频次',
+    funnel: '转化漏斗', users: '用户分析', stageView: '浏览商品', stageAddToCart: '加入购物车', stageOrder: '提交订单', stagePaid: '支付成功', conversionRate: '转化率', lossRate: '流失率', aiTopProducts: 'AI 推荐点击 Top', topViewed: '浏览 Top', newUsers: '新客下单', returningUsers: '老客下单', repeatRate: '复购率', avgOrders: '平均下单频次',
   },
   admin: {
     title: '管理后台', overview: '经营概览', products: '商品管理', categories: '分类管理', orders: '订单管理',
-    analytics: '数据分析', analyticsSoon: '里程碑 6', analyticsHint: '趋势/漏斗/商品与用户分析将在里程碑 6 接入（recharts）。',
+    analytics: '数据分析', analyticsSoon: 'M6', analyticsHint: '看板已上线：销售趋势、搜索/AI、商品、漏斗与用户分析。',
     overviewTitle: '经营概览', overviewSub: '店铺真实数据概览（图表看板归里程碑 6）',
     overviewLoadFailed: '概览数据加载失败，请稍后重试',
     productCount: '商品总数', orderCount: '订单总数', pendingShipCount: '待发货订单',

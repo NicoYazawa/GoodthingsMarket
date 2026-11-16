@@ -86,6 +86,25 @@ describe('assistant', () => {
     expect(event.metadata).toMatchObject({ fallback: true });
   });
 
+  it('降级：解析预算（预算200 / N元以内）并按价格过滤，排除超预算商品', async () => {
+    await prisma.product.create({
+      data: {
+        id: 'p-expensive', categoryId: 'c1', status: 'ON_SALE',
+        nameI18n: { zh: '高端蓝牙耳机', en: 'Premium Earbuds' }, descriptionI18n: { zh: '旗舰', en: 'flagship' },
+        skus: { create: [{ id: 'sku-expensive', specName: '旗舰版', price: 999, stock: 5, skuCode: 'BT-9' }] },
+      },
+    });
+    fake.complete.mockRejectedValue(new Error('LLM down'));
+    const token = await userToken();
+    for (const message of ['预算200的蓝牙耳机', '200元以内的蓝牙耳机']) {
+      const res = await auth(request(app.getHttpServer()).post('/api/assistant/chat'), token).send({ message });
+      expect(res.status).toBe(200);
+      expect(res.body.fallback).toBe(true);
+      expect(res.body.products.map((item: { productId: string }) => item.productId)).toContain('p2');
+      expect(res.body.products.map((item: { productId: string }) => item.productId)).not.toContain('p-expensive');
+    }
+  });
+
   it('未登录 401；消息超长 400', async () => {
     const anonymous = await request(app.getHttpServer()).post('/api/assistant/chat').send({ message: 'hi' });
     expect(anonymous.status).toBe(401);

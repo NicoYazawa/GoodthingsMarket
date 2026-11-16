@@ -50,6 +50,7 @@ describe('admin analytics', () => {
     const yesterday = new Date(now.getTime() - 24 * 3600_000);
     const u1 = await prisma.user.create({ data: { email: 'u1@b.com', passwordHash: 'x', name: 'U1' } });
     const u2 = await prisma.user.create({ data: { email: 'u2@b.com', passwordHash: 'x', name: 'U2' } });
+    const u3 = await prisma.user.create({ data: { email: 'u3@b.com', passwordHash: 'x', name: 'U3' } });
     await prisma.category.create({ data: { id: 'c1', slug: 'home', nameI18n: { zh: '家居', en: 'Home' }, sort: 0 } });
     await prisma.product.create({
       data: {
@@ -91,12 +92,13 @@ describe('admin analytics', () => {
       data: { orderId: 'o1', provider: 'ALIPAY', amount: 399, status: 'SUCCESS', externalTradeNo: 'trade-1', createdAt: now },
     });
     const events = [
-      { type: 'SEARCH', source: 'STANDARD', query: '蓝牙耳机', metadata: { resultCount: 0 }, createdAt: now },
-      { type: 'SEARCH', source: 'STANDARD', query: '蓝牙耳机', metadata: { resultCount: 2 }, createdAt: now },
-      { type: 'AI_QUERY', source: 'AI_ASSISTANT', query: '通勤耳机', metadata: { resultCount: 2 }, createdAt: now },
-      { type: 'PRODUCT_CLICK', source: 'AI_ASSISTANT', productId: 'p1', createdAt: now },
-      { type: 'PRODUCT_VIEW', source: 'DIRECT', productId: 'p1', createdAt: now },
-      { type: 'ADD_TO_CART', source: 'DIRECT', productId: 'p1', createdAt: now },
+      { type: 'SEARCH', source: 'STANDARD', query: '蓝牙耳机', metadata: { resultCount: 0 }, createdAt: now, userId: u1.id },
+      { type: 'SEARCH', source: 'STANDARD', query: '蓝牙耳机', metadata: { resultCount: 2 }, createdAt: now, userId: u1.id },
+      { type: 'AI_QUERY', source: 'AI_ASSISTANT', query: '通勤耳机', metadata: { resultCount: 2 }, createdAt: now, userId: u1.id },
+      { type: 'PRODUCT_CLICK', source: 'AI_ASSISTANT', productId: 'p1', createdAt: now, userId: u1.id },
+      { type: 'PRODUCT_VIEW', source: 'DIRECT', productId: 'p1', createdAt: now, userId: u1.id },
+      { type: 'ADD_TO_CART', source: 'DIRECT', productId: 'p1', createdAt: now, userId: u1.id },
+      { type: 'PRODUCT_VIEW', source: 'DIRECT', productId: 'p2', createdAt: now, userId: u3.id },
     ] as const;
     for (const event of events) {
       await prisma.analyticsEvent.create({ data: { ...event, metadata: event.metadata ?? {} } });
@@ -110,13 +112,13 @@ describe('admin analytics', () => {
     expect(res.status).toBe(200);
     const body = res.body;
 
-
     expect(body.kpis).toMatchObject({ gmvToday: 399, ordersToday: 2, paidConversionToday: 50, aiQueriesToday: 1 });
-    expect(body.kpis.totalUsers).toBe(3);
+    expect(body.kpis.totalUsers).toBe(4);
     expect(body.trend).toHaveLength(7);
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
     const todayPoint = body.trend.find((point: { date: string }) => point.date === todayKey);
-    expect(todayPoint).toMatchObject({ gmv: 399, orders: 2 });
+    // 销售趋势按支付日口径：今日仅 o1 支付
+    expect(todayPoint).toMatchObject({ gmv: 399, orders: 1, aov: 399 });
 
     expect(body.categorySales[0]).toMatchObject({ name: '家居', value: 499 });
     expect(body.paymentChannels).toEqual([{ channel: 'ALIPAY', count: 1, amount: 399 }]);
@@ -127,21 +129,24 @@ describe('admin analytics', () => {
 
     expect(body.products.topSold[0]).toMatchObject({ productId: 'p1', name: '云感四件套', value: 1 });
     expect(body.products.lowStock.some((item: { skuId: string; stock: number }) => item.skuId === 'sku-1' && item.stock === 3)).toBe(true);
-    expect(body.products.zeroSalesCount).toBe(0); // 两个商品都有订单
+    expect(body.products.zeroSalesCount).toBe(0);
 
+    // 漏斗为去重用户嵌套口径：u1/u2/u3 浏览，u1/u2 加购（下单用户并入），2 人下单，2 人支付
     expect(body.funnel).toEqual([
-      { stage: 'PRODUCT_VIEW', count: 1 },
-      { stage: 'ADD_TO_CART', count: 1 },
-      { stage: 'ORDER_CREATED', count: 3 },
+      { stage: 'PRODUCT_VIEW', count: 3 },
+      { stage: 'ADD_TO_CART', count: 2 },
+      { stage: 'ORDER_CREATED', count: 2 },
       { stage: 'PAID', count: 2 },
     ]);
+    expect(body.users.registrations).toHaveLength(7);
     expect(body.users.newVsReturning).toEqual({ newUsers: 2, returningUsers: 0 });
     expect(body.users.repeatRate).toBe(50);
     expect(body.users.avgOrdersPerUser).toBe(1.5);
   });
 
-  it('空数据返回零值；CUSTOMER 403；days=0 400', async () => {
+  it('days=30 返回 30 个趋势点；days=14 → 400；空数据返回零值；CUSTOMER 403', async () => {
     const admin = await adminToken();
+
     const empty = await auth(request(app.getHttpServer()).get('/api/admin/analytics?days=7'), admin);
     expect(empty.status).toBe(200);
     expect(empty.body.kpis.gmvToday).toBe(0);
@@ -150,11 +155,16 @@ describe('admin analytics', () => {
     expect(empty.body.products.lowStock).toEqual([]);
     expect(empty.body.funnel.every((stage: { count: number }) => stage.count === 0)).toBe(true);
 
+    const month = await auth(request(app.getHttpServer()).get('/api/admin/analytics?days=30'), admin);
+    expect(month.status).toBe(200);
+    expect(month.body.days).toBe(30);
+    expect(month.body.trend).toHaveLength(30);
+
+    const invalid = await auth(request(app.getHttpServer()).get('/api/admin/analytics?days=14'), admin);
+    expect(invalid.status).toBe(400);
+
     const customer = await userToken('c@b.com');
     const forbidden = await auth(request(app.getHttpServer()).get('/api/admin/analytics'), customer);
     expect(forbidden.status).toBe(403);
-
-    const invalid = await auth(request(app.getHttpServer()).get('/api/admin/analytics?days=0'), admin);
-    expect(invalid.status).toBe(400);
   });
 });

@@ -137,11 +137,11 @@ export const enUS = {
     searchVsAi: 'Search vs AI guide', standardQueries: 'Search queries', aiQueriesLabel: 'AI calls', standardClicks: 'Search-sourced clicks', aiClicks: 'AI-sourced clicks',
     topQueries: 'Top search queries', zeroResultQueries: 'Zero-result queries (demand gap)',
     products: 'Products', topSold: 'Top sellers', lowStock: 'Low stock alerts', product: 'Product', spec: 'Spec', stock: 'Stock', zeroSales: 'Zero-sales products',
-    funnel: 'Conversion funnel', users: 'Users', newUsers: 'New buyers', returningUsers: 'Returning buyers', repeatRate: 'Repeat rate', avgOrders: 'Avg orders/user',
+    funnel: 'Conversion funnel', users: 'Users', stageView: 'Product view', stageAddToCart: 'Add to cart', stageOrder: 'Order placed', stagePaid: 'Paid', conversionRate: 'Conversion', lossRate: 'Drop-off', aiTopProducts: 'Top AI clicks', topViewed: 'Most viewed', newUsers: 'New buyers', returningUsers: 'Returning buyers', repeatRate: 'Repeat rate', avgOrders: 'Avg orders/user',
   },
   admin: {
     title: 'Admin Console', overview: 'Overview', products: 'Products', categories: 'Categories', orders: 'Orders',
-    analytics: 'Analytics', analyticsSoon: 'Milestone 6', analyticsHint: 'Trends, funnels, product and user analytics arrive in milestone 6 (recharts).',
+    analytics: 'Analytics', analyticsSoon: 'M6', analyticsHint: 'Dashboard is live: sales trends, search/AI, products, funnel and users.',
     overviewTitle: 'Store overview', overviewSub: 'Real store counters (charts arrive in milestone 6)',
     overviewLoadFailed: 'Failed to load overview data, please retry',
     productCount: 'Products', orderCount: 'Orders', pendingShipCount: 'Awaiting shipment',

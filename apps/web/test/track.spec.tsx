@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { trackEvent } from '../src/lib/track.js';
 import { setAccessToken } from '../src/api/client.js';
+import { resetTrackingForTests, setTrackingAuthResolved } from '../src/lib/track.js';
 
 interface Recorded {
   url: string;
@@ -24,6 +25,8 @@ function bodyOf(call: Recorded): Record<string, unknown> {
 beforeEach(() => {
   vi.restoreAllMocks();
   setAccessToken(null);
+  resetTrackingForTests();
+  setTrackingAuthResolved();
 });
 
 describe('trackEvent', () => {
@@ -51,5 +54,17 @@ describe('trackEvent', () => {
     mockFetch(() => Promise.reject(new Error('network down')));
     expect(() => trackEvent({ type: 'PRODUCT_VIEW', source: 'DIRECT', productId: 'p1' })).not.toThrow();
     await Promise.resolve();
+  });
+  it('鉴权恢复前的事件先排队，恢复后按当前登录态发送（避免首事件错发游客端点）', async () => {
+    resetTrackingForTests();
+    const calls = mockFetch();
+    trackEvent({ type: 'PRODUCT_VIEW', source: 'DIRECT', productId: 'p1' });
+    expect(calls).toHaveLength(0); // 尚未恢复，排队中
+    setAccessToken('token-queued');
+    setTrackingAuthResolved();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toContain('/events/track');
+    expect(calls[0]?.url).not.toContain('track-public');
+    expect(new Headers(calls[0]?.init?.headers).get('Authorization')).toBe('Bearer token-queued');
   });
 });

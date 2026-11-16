@@ -129,7 +129,16 @@ export function AdminAnalyticsPage() {
               </li>
             ))}
           </ul>
-          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.zeroResultQueries')}</h3>
+          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.aiTopProducts')}</h3>
+          <ul className="mt-2 space-y-1 text-sm text-ink-2">
+            {data.search.aiTopProducts.length === 0 && <li className="text-ink-3">—</li>}
+            {data.search.aiTopProducts.slice(0, 5).map((row) => (
+              <li key={row.productId} className="flex justify-between">
+                <span className="truncate">{row.name}</span>
+                <span className="num">{row.value}</span>
+              </li>
+            ))}
+          </ul>          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.zeroResultQueries')}</h3>
           <p className="mt-1 text-sm text-ink-3">
             {data.search.zeroResultQueries.length > 0 ? data.search.zeroResultQueries.join('、') : '—'}
           </p>
@@ -147,7 +156,16 @@ export function AdminAnalyticsPage() {
               </li>
             ))}
           </ul>
-          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.lowStock')}</h3>
+          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.topViewed')}</h3>
+          <ul className="mt-2 space-y-1 text-sm text-ink-2">
+            {data.products.topViewed.length === 0 && <li className="text-ink-3">—</li>}
+            {data.products.topViewed.slice(0, 5).map((row) => (
+              <li key={row.productId} className="flex justify-between">
+                <span className="truncate">{row.name}</span>
+                <span className="num">{row.value}</span>
+              </li>
+            ))}
+          </ul>          <h3 className="mt-3 text-xs font-semibold text-ink-2">{t('analytics.lowStock')}</h3>
           {data.products.lowStock.length === 0 ? (
             <p className="mt-1 text-sm text-ink-3">—</p>
           ) : (
@@ -179,7 +197,17 @@ export function AdminAnalyticsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-box border border-line bg-card p-5">
           <h2 className="text-sm font-semibold text-ink">{t('analytics.funnel')}</h2>
-          <FunnelBars data={data.funnel} />
+          <FunnelBars
+            data={data.funnel}
+            labels={{
+              PRODUCT_VIEW: t('analytics.stageView'),
+              ADD_TO_CART: t('analytics.stageAddToCart'),
+              ORDER_CREATED: t('analytics.stageOrder'),
+              PAID: t('analytics.stagePaid'),
+            }}
+            conversionLabel={t('analytics.conversionRate')}
+            lossLabel={t('analytics.lossRate')}
+          />
         </section>
         <section className="rounded-box border border-line bg-card p-5">
           <h2 className="text-sm font-semibold text-ink">{t('analytics.users')}</h2>

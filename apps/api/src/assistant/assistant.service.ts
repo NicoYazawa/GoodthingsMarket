@@ -96,7 +96,7 @@ export class AssistantService {
       { role: 'user', content: message },
       { role: 'assistant', content: JSON.stringify({ tool: 'searchProducts', args }) },
       { role: 'user', content: `工具返回：${JSON.stringify(toolResult)}。请只输出 JSON 推荐。` },
-    ]);
+    ], { json: true });
     const parsed = parseRecommendation(second.content);
     if (!parsed) return null;
     const byId = new Map(products.map((product) => [product.productId, product]));
@@ -159,13 +159,20 @@ function parseRecommendation(content: string | null): { reply: string; recommend
 
 /** 降级关键词：剥离价格表达与常见口语词，剩余词做 ILIKE 搜索。 */
 export function extractFallbackQuery(message: string): { keywords: string; minPrice?: number; maxPrice?: number } {
-  const maxMatch = /(\d+)\s*(?:元|块)?\s*(?:以内|以下|之内|以内)/.exec(message);
-  const minMatch = /(\d+)\s*(?:元|块)?\s*(?:以上|起)/.exec(message);
-  const maxPrice = maxMatch ? Number(maxMatch[1]) : undefined;
+  let maxPrice: number | undefined;
+  const budget = /(?:预算|不超过|低于|少于)\s*(\d+(?:\.\d+)?)\s*(?:元|块|块钱)?/.exec(message);
+  if (budget) maxPrice = Number(budget[1]);
+  if (maxPrice === undefined) {
+    const under = /(\d+(?:\.\d+)?)\s*(?:元|块|块钱)\s*(?:以内|以下|之内|左右|上下)?/.exec(message);
+    if (under && /以内|以下|之内|左右|上下/.test(under[0])) maxPrice = Number(under[1]);
+  }
+  const minMatch = /(\d+(?:\.\d+)?)\s*(?:元|块|块钱)\s*(?:以上|起)/.exec(message);
   const minPrice = minMatch ? Number(minMatch[1]) : undefined;
   const cleaned = message
-    .replace(/\d+\s*(?:元|块)?\s*(?:以内|以下|之内|以上|起|左右)?/g, ' ')
-    .replace(/推荐|适合|帮我|帮忙|找|想要|想买|有没有|一款|一些|商品|东西|通勤|的|吗|呢|？|\?|，|,|。|\s+/g, ' ')
+    .replace(/预算\s*\d+(?:\.\d+)?\s*(?:元|块|块钱)?/g, ' ')
+    .replace(/\d+(?:\.\d+)?\s*(?:元|块|块钱)?\s*(?:以内|以下|之内|以上|起|左右|上下)?/g, ' ')
+    .replace(/推荐|适合|帮我|帮忙|找|想要|想买|有没有|一款|一些|商品|东西|通勤|的|吗|呢|需要|请|一个|一双|件/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
-  return { keywords: cleaned === '' ? message.trim() : cleaned, minPrice, maxPrice };
+  return { keywords: cleaned === '' ? message.replace(/\d+(?:\.\d+)?/g, ' ').trim() : cleaned, minPrice, maxPrice };
 }

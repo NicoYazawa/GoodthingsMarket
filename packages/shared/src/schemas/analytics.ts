@@ -13,7 +13,7 @@ export type AnalyticsEventSource = (typeof ANALYTICS_EVENT_SOURCES)[number];
 export const trackEventSchema = z.object({
   type: z.enum(ANALYTICS_EVENT_TYPES),
   source: z.enum(ANALYTICS_EVENT_SOURCES),
-  query: z.string().max(200).optional(),
+  query: z.string().trim().max(200).optional(),
   productId: z.string().max(64).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
@@ -109,6 +109,10 @@ export interface AnalyticsDashboard {
 }
 
 export const analyticsDaysSchema = z.object({
-  days: z.coerce.number().int().min(1).max(90).default(7),
+  days: z.coerce
+    .number()
+    .int()
+    .refine((value) => value === 7 || value === 30, { message: 'days must be 7 or 30' })
+    .default(7),
 });
 export type AnalyticsDaysQuery = z.infer<typeof analyticsDaysSchema>;

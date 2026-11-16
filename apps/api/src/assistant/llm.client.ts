@@ -18,7 +18,7 @@ export interface LlmCompletionResult {
 }
 
 export interface LlmClient {
-  complete(messages: LlmMessage[]): Promise<LlmCompletionResult>;
+  complete(messages: LlmMessage[], options?: { json?: boolean }): Promise<LlmCompletionResult>;
 }
 
 /** 仅暴露商品搜索一个工具（防 prompt 注入越权）。 */
@@ -55,7 +55,7 @@ export class OpenAiCompatibleClient implements LlmClient {
     private readonly model: string,
   ) {}
 
-  async complete(messages: LlmMessage[]): Promise<LlmCompletionResult> {
+  async complete(messages: LlmMessage[], options?: { json?: boolean }): Promise<LlmCompletionResult> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8_000);
     try {
@@ -65,8 +65,7 @@ export class OpenAiCompatibleClient implements LlmClient {
         body: JSON.stringify({
           model: this.model,
           messages,
-          tools: [SEARCH_PRODUCTS_TOOL],
-          tool_choice: 'auto',
+          ...(options?.json ? { response_format: { type: 'json_object' } } : { tools: [SEARCH_PRODUCTS_TOOL], tool_choice: 'auto' }),
           temperature: 0.2,
         }),
         signal: controller.signal,

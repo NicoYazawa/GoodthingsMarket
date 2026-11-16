@@ -98,7 +98,15 @@ describe('AssistantPage', () => {
     await user.click(screen.getByRole('button', { name: '发送' }));
 
     expect((await screen.findAllByText(/AI 暂不可用/)).length).toBeGreaterThan(0);
-    expect(await screen.findByRole('status')).toHaveTextContent('AI 暂不可用');
+
     expect(screen.getAllByText('蓝牙耳机').length).toBeGreaterThan(1);
+  });
+  it('限流 429 → 共享词典错误 toast', async () => {
+    mockFetch(() => json({ code: 'ASSISTANT_RATE_LIMITED', message: 'too many' }, 429));
+    renderAssistant();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('需求描述'), '蓝牙耳机');
+    await user.click(screen.getByRole('button', { name: '发送' }));
+    expect(await screen.findByText('AI 导购请求过于频繁，请稍后再试')).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticationGuard, CurrentUser, Public } from '@nestjs/authentication';
 import { trackEventSchema, type TrackEventInput } from '@gm/shared';
 import { EventsService } from './events.service.js';
@@ -18,7 +18,7 @@ export class EventsController {
   @Post('track-public')
   @HttpCode(HttpStatus.CREATED)
   @Public()
-  trackPublic(@Body({ schema: trackEventSchema }) body: TrackEventInput) {
-    return this.events.track(body, null);
+  trackPublic(@Req() req: { ip?: string }, @Body({ schema: trackEventSchema }) body: TrackEventInput) {
+    return this.events.track(body, null, req.ip);
   }
 }

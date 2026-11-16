@@ -103,35 +103,45 @@ export class ProductRepository {
     return ids.map((id) => byId.get(id)!).filter(Boolean);
   }
 
+  /** AI 导购工具：关键词（任一 token 模糊匹配）+ 价格区间 + 分类，仅 ON_SALE 且有库存；按相似度排序取 8 个。 */
   async searchForAssistant(input: AssistantSearchInput): Promise<AssistantProductHit[]> {
     const tokens = input.keywords
       .split(/\s+/)
       .map((token) => token.trim())
-      .filter(Boolean)
+      .filter((token) => token.length > 0 && !/^\d+(\.\d+)?$/.test(token))
       .slice(0, 5);
-    const products = await this.prisma.product.findMany({
-      where: {
-        status: 'ON_SALE',
-        ...(input.categoryId ? { categoryId: input.categoryId } : {}),
-        ...(tokens.length > 0
-          ? {
-              AND: tokens.map((token) => ({
-                OR: [
-                  { nameI18n: { path: ['zh'], string_contains: token } },
-                  { nameI18n: { path: ['en'], string_contains: token } },
-                  { descriptionI18n: { path: ['zh'], string_contains: token } },
-                  { descriptionI18n: { path: ['en'], string_contains: token } },
-                ],
-              })),
-            }
-          : {}),
-      },
-      include: { images: { orderBy: { sort: 'asc' }, take: 1 }, skus: true },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
+    const tokenConds = tokens.map((token) => {
+      const like = `%${token.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+      return Prisma.sql`((p."nameI18n"->>'zh') ILIKE ${like} OR (p."nameI18n"->>'en') ILIKE ${like} OR (p."descriptionI18n"->>'zh') ILIKE ${like} OR (p."descriptionI18n"->>'en') ILIKE ${like})`;
     });
+    const skuConds: Prisma.Sql[] = [Prisma.sql`s."stock" > 0`];
+    if (input.minPrice !== undefined) skuConds.push(Prisma.sql`s."price" >= ${input.minPrice}`);
+    if (input.maxPrice !== undefined) skuConds.push(Prisma.sql`s."price" <= ${input.maxPrice}`);
+    const skuClause = Prisma.sql`AND EXISTS (SELECT 1 FROM "ProductSku" s WHERE s."productId" = p."id" AND ${Prisma.join(skuConds, ' AND ')})`;
+    const categoryClause = input.categoryId ? Prisma.sql`AND p."categoryId" = ${input.categoryId}` : Prisma.empty;
+    const tokenClause = tokenConds.length > 0 ? Prisma.sql`AND (${Prisma.join(tokenConds, ' OR ')})` : Prisma.empty;
+    const firstToken = tokens[0] ?? input.keywords.slice(0, 40);
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT p."id" FROM "Product" p
+      WHERE p."status" = 'ON_SALE' ${categoryClause} ${skuClause} ${tokenClause}
+      ORDER BY GREATEST(
+        similarity(p."nameI18n"->>'zh', ${firstToken}),
+        similarity(p."nameI18n"->>'en', ${firstToken}),
+        similarity(p."descriptionI18n"->>'zh', ${firstToken}),
+        similarity(p."descriptionI18n"->>'en', ${firstToken})
+      ) DESC, p."createdAt" DESC
+      LIMIT 8`;
+    const ids = rows.map((row) => row.id);
+    if (ids.length === 0) return [];
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      include: { images: { orderBy: { sort: 'asc' }, take: 1 }, skus: true },
+    });
+    const byId = new Map(products.map((product) => [product.id, product]));
     const hits: AssistantProductHit[] = [];
-    for (const product of products) {
+    for (const id of ids) {
+      const product = byId.get(id);
+      if (!product) continue;
       const affordable = product.skus.filter(
         (sku) =>
           sku.stock > 0 &&
@@ -147,7 +157,6 @@ export class ProductRepository {
         price: Number(cheapest.price),
         imageUrl: product.images[0]?.url ?? null,
       });
-      if (hits.length >= 8) break;
     }
     return hits;
   }
