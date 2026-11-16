@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatus } from '@gm/shared';
@@ -29,11 +30,20 @@ const SUBTITLE_KEYS: Record<OrderStatus, string> = {
 export function OrderDetailPage() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const paidReturn = searchParams.get('paid') === '1';
   const toast = useToast();
   const queryClient = useQueryClient();
-  const order = useOrder(id);
+  // 支付返回后轮询订单状态，直到变为 PAID（最多由用户停留时长决定）
+  const [polling, setPolling] = useState(paidReturn);
+  const order = useOrder(id, { refetchInterval: polling ? 3000 : false });
   const cancel = useCancelOrder();
   const receive = useConfirmReceipt();
+
+  useEffect(() => {
+    if (order.data?.status === 'PAID') setPolling(false);
+  }, [order.data?.status]);
 
   function toastError(error: unknown) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
@@ -82,6 +92,23 @@ export function OrderDetailPage() {
       <Link to="/orders" className="text-sm text-ink-2 hover:text-ink">
         ← {t('orders.backToList')}
       </Link>
+
+      {paidReturn && detail.status === 'PENDING_PAYMENT' && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-box bg-brand-soft px-4 py-3 text-sm text-brand"
+        >
+          <span>{t('orders.payConfirming')}</span>
+          <button type="button" className="font-semibold underline" onClick={() => void order.refetch()}>
+            {t('orders.refreshStatus')}
+          </button>
+        </div>
+      )}
+      {paidReturn && detail.status === 'PAID' && (
+        <div role="status" className="rounded-box bg-brand-soft px-4 py-3 text-sm text-brand">
+          {t('orders.payConfirmed')}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -176,7 +203,7 @@ export function OrderDetailPage() {
 
           {detail.status === 'PENDING_PAYMENT' && (
             <div className="mt-3 space-y-2">
-              <Button variant="secondary" className="w-full" onClick={() => toast.show(t('orders.paySoon'))}>
+              <Button variant="secondary" className="w-full" onClick={() => navigate(`/orders/${detail.id}/pay`)}>
                 {t('orders.payNow')}
               </Button>
               <Button variant="secondary" className="w-full" loading={cancel.isPending} onClick={handleCancel}>

@@ -19,13 +19,14 @@ export function useOrders(params: OrderListQuery) {
   });
 }
 
-/** 订单详情（含条目快照与状态时间线）。 */
-export function useOrder(id: string) {
+/** 订单详情（含条目快照与状态时间线）。refetchInterval 供支付返回后轮询使用。 */
+export function useOrder(id: string, options?: { refetchInterval?: number | false }) {
   return useQuery({
     queryKey: queryKeys.order(id),
     queryFn: () => apiFetchAuthed<OrderDetail>(`/orders/${id}`),
     enabled: id.length > 0,
     staleTime: 30_000,
+    refetchInterval: options?.refetchInterval,
   });
 }
 

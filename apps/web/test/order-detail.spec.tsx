@@ -54,14 +54,15 @@ function mockFetch(overrides: Record<string, () => Response> = {}) {
   });
 }
 
-function renderDetail() {
+function renderDetail(initial = '/orders/o1') {
   return render(
-    <MemoryRouter initialEntries={['/orders/o1']}>
+    <MemoryRouter initialEntries={[initial]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <AuthProvider>
           <ToastProvider>
             <Routes>
               <Route path="/orders/:id" element={<OrderDetailPage />} />
+              <Route path="/orders/:id/pay" element={<div>PAY PAGE</div>} />
             </Routes>
           </ToastProvider>
         </AuthProvider>
@@ -121,12 +122,28 @@ describe('OrderDetailPage', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/orders/o1/cancel'))).toBe(true);
   });
 
-  it('PENDING_PAYMENT：去支付为里程碑 4 占位 toast', async () => {
+  it('PENDING_PAYMENT：去支付跳转支付页', async () => {
     mockFetch();
     renderDetail();
     await screen.findByText('GM202611160001');
     await userEvent.setup().click(screen.getByRole('button', { name: /去支付/ }));
-    expect(await screen.findByText(/里程碑 4/)).toBeInTheDocument();
+    expect(await screen.findByText('PAY PAGE')).toBeInTheDocument();
+  });
+
+  it('?paid=1 支付返回：显示确认中横幅，刷新后订单变已支付', async () => {
+    let orderCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      orderCalls += 1;
+      const paid = { ...ORDER, status: 'PAID', paidAt: '2026-11-16T08:40:00.000Z', cancelDeadline: null };
+      return json(orderCalls >= 2 ? paid : ORDER);
+    });
+    renderDetail('/orders/o1?paid=1');
+    expect(await screen.findByText(/支付结果确认中/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /刷新状态/ }));
+    await waitFor(() => expect(screen.getAllByText('待发货').length).toBeGreaterThan(0));
   });
 
   it('SHIPPED：确认收货 POST confirm-receipt 并刷新为已完成', async () => {
