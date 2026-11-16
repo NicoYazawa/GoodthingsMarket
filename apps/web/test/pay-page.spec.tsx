@@ -35,7 +35,7 @@ interface Recorded {
   body?: unknown;
 }
 
-function mockFetch(order: () => Response, payment: (body: unknown) => Response) {
+function mockFetch(order: () => Response, payment: (body: unknown) => Response | Promise<Response>) {
   const calls: Recorded[] = [];
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
@@ -94,22 +94,64 @@ describe('PayPage', () => {
     await user.click(screen.getByRole('radio', { name: /Stripe|信用卡/ }));
     await user.click(screen.getByRole('button', { name: /去支付/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.test/1'));
-    const post = calls.find((call) => call.method === 'POST' && call.url.includes('/payments'));
-    expect(post?.body).toEqual({ provider: 'STRIPE' });
+    const posts = calls.filter((call) => call.method === 'POST' && call.url.includes('/payments'));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.body).toEqual({ provider: 'STRIPE' });
+  });
+
+  it('提交中再次点击只创建一个支付单（防重复创建）', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    let resolvePayment: ((response: Response) => void) | undefined;
+    const pending = new Promise<Response>((resolve) => {
+      resolvePayment = resolve;
+    });
+    const { calls } = mockFetch(() => json(ORDER), () => pending);
+    renderPay();
+    await screen.findByText('399.00');
+    const user = userEvent.setup();
+    const button = screen.getByRole('button', { name: /去支付/ });
+    await user.click(button);
+    await user.click(button);
+    const posts = calls.filter((call) => call.method === 'POST' && call.url.includes('/payments'));
+    expect(posts).toHaveLength(1);
+    resolvePayment?.(json({ paymentId: 'pay1', provider: 'ALIPAY', payUrl: 'https://alipay.test/1' }, 201));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://alipay.test/1'));
   });
 
   it('订单不可支付（已支付）→ 提示并可返回订单详情', async () => {
     mockFetch(() => json({ ...ORDER, status: 'PAID' }), alipaySuccess);
     renderPay();
-    expect(await screen.findByText(/不可支付/)).toBeInTheDocument();
+    expect(await screen.findByText('该订单当前不可支付')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('link', { name: /返回订单/ }));
     expect(await screen.findByText('ORDER DETAIL')).toBeInTheDocument();
   });
 
-  it('过期订单不可支付；创建支付失败 → 共享词典错误 toast', async () => {
+  it('过期订单 → 显示支付已超时', async () => {
     mockFetch(() => json({ ...ORDER, cancelDeadline: '2020-01-01T00:00:00.000Z' }), alipaySuccess);
     renderPay();
-    expect(await screen.findByText(/不可支付|已过期/)).toBeInTheDocument();
+    expect(await screen.findByText(/支付已超时/)).toBeInTheDocument();
+  });
+
+  it('订单加载失败 → 错误态 + 重试', async () => {
+    let failed = true;
+    mockFetch(
+      () => (failed ? json({ code: 'INTERNAL_ERROR', message: 'x' }, 500) : json(ORDER)),
+      alipaySuccess,
+    );
+    renderPay();
+    expect(await screen.findByText(/订单加载失败/)).toBeInTheDocument();
+    failed = false;
+    await userEvent.setup().click(screen.getByRole('button', { name: /重试/ }));
+    expect(await screen.findByText('399.00')).toBeInTheDocument();
+  });
+
+  it('创建支付失败（会话失效 401）→ 共享词典错误 toast', async () => {
+    mockFetch(() => json(ORDER), () => json({ code: 'AUTH_UNAUTHENTICATED', message: 'x' }, 401));
+    renderPay();
+    await screen.findByText('399.00');
+    await userEvent.setup().click(screen.getByRole('button', { name: /去支付/ }));
+    expect(await screen.findByText('请先登录')).toBeInTheDocument();
   });
 
   it('创建支付失败（渠道未配置）→ danger toast 文案', async () => {

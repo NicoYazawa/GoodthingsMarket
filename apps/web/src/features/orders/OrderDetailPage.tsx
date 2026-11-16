@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -35,15 +35,18 @@ export function OrderDetailPage() {
   const paidReturn = searchParams.get('paid') === '1';
   const toast = useToast();
   const queryClient = useQueryClient();
-  // 支付返回后轮询订单状态，直到变为 PAID（最多由用户停留时长决定）
-  const [polling, setPolling] = useState(paidReturn);
-  const order = useOrder(id, { refetchInterval: polling ? 3000 : false });
+  // 支付返回后轮询订单状态：仅在 PENDING_PAYMENT 时轮询，最多 2 分钟（防回调不来时无限轮询）
+  const pollStartedAt = useRef(Date.now());
+  const order = useOrder(id, {
+    refetchInterval: (query) =>
+      paidReturn &&
+      Date.now() - pollStartedAt.current < 120_000 &&
+      query.state.data?.status === 'PENDING_PAYMENT'
+        ? 3000
+        : false,
+  });
   const cancel = useCancelOrder();
   const receive = useConfirmReceipt();
-
-  useEffect(() => {
-    if (order.data?.status === 'PAID') setPolling(false);
-  }, [order.data?.status]);
 
   function toastError(error: unknown) {
     const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';

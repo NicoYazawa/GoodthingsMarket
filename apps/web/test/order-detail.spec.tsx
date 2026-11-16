@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrderDetailPage } from '../src/features/orders/OrderDetailPage.js';
 import { parseAddressSnapshot } from '../src/features/orders/address-snapshot.js';
 import { formatDateTime } from '../src/lib/format.js';
@@ -72,6 +72,7 @@ function renderDetail(initial = '/orders/o1') {
 }
 
 beforeEach(() => vi.restoreAllMocks());
+afterEach(() => vi.useRealTimers());
 
 describe('OrderDetailPage', () => {
   it('渲染单号/状态/地址/商品/金额/时间线/支付截止提示', async () => {
@@ -224,6 +225,40 @@ describe('OrderDetailPage', () => {
     expect(screen.queryByRole('button', { name: /取消订单/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /确认收货/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /去支付/ })).not.toBeInTheDocument();
+  });
+  it('?paid=1 自动轮询：不点击，3s 后订单状态自动更新', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let orderCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      orderCalls += 1;
+      const paid = { ...ORDER, status: 'PAID', paidAt: '2026-11-16T08:40:00.000Z', cancelDeadline: null };
+      return json(orderCalls >= 2 ? paid : ORDER);
+    });
+    renderDetail('/orders/o1?paid=1');
+    expect(await screen.findByText(/支付结果确认中/)).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(3200);
+    await waitFor(() => expect(screen.getAllByText('待发货').length).toBeGreaterThan(0));
+  });
+
+  it('非支付返回（无 ?paid=1）不自动轮询', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchMock = mockFetch();
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    const countOrderGets = () =>
+      fetchMock.mock.calls.filter(([input]) => String(input).endsWith('/api/orders/o1')).length;
+    const before = countOrderGets();
+    await vi.advanceTimersByTimeAsync(3200);
+    expect(countOrderGets()).toBe(before);
+  });
+
+  it('?paid=1 且已支付 → 显示支付成功横幅', async () => {
+    mockFetch({ '/api/orders/o1': () => json({ ...ORDER, status: 'PAID', cancelDeadline: null }) });
+    renderDetail('/orders/o1?paid=1');
+    expect(await screen.findByText(/支付成功，订单已更新/)).toBeInTheDocument();
   });
 });
 

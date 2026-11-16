@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { PaymentProviderName } from '@gm/shared';
@@ -25,6 +25,8 @@ export function PayPage() {
   const order = useOrder(id);
   const createPayment = useCreatePayment(id);
   const [provider, setProvider] = useState<PaymentProviderName>('ALIPAY');
+  // 防快速双击重复创建支付单（loading 状态的 DOM 更新可能晚于第二次点击）
+  const submittingRef = useRef(false);
 
   if (order.isPending) {
     return (
@@ -48,8 +50,8 @@ export function PayPage() {
   if (!payable) {
     return (
       <EmptyState
-        title={t('pay.notPayable')}
-        description={t('pay.notPayableDesc')}
+        title={expired ? t('pay.expired') : t('pay.notPayable')}
+        description={expired ? t('pay.expiredDesc') : t('pay.notPayableDesc')}
         action={
           <Link to={`/orders/${detail.id}`} className="font-semibold text-brand">
             {t('pay.backToOrder')}
@@ -60,11 +62,16 @@ export function PayPage() {
   }
 
   function submit() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     createPayment.mutate(provider, {
       onSuccess: (result) => window.location.assign(result.payUrl),
       onError: (error) => {
         const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
         toast.show(errorMessage(i18n.language, code), 'danger');
+      },
+      onSettled: () => {
+        submittingRef.current = false;
       },
     });
   }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Query } from '@tanstack/react-query';
 import type { CreateOrderInput, OrderDetail, OrderListItem, OrderListQuery } from '@gm/shared';
 import { apiFetchAuthed } from './client.js';
 import { queryKeys } from './query-keys.js';
@@ -20,7 +21,10 @@ export function useOrders(params: OrderListQuery) {
 }
 
 /** 订单详情（含条目快照与状态时间线）。refetchInterval 供支付返回后轮询使用。 */
-export function useOrder(id: string, options?: { refetchInterval?: number | false }) {
+export function useOrder(
+  id: string,
+  options?: { refetchInterval?: number | false | ((query: Query<OrderDetail>) => number | false) },
+) {
   return useQuery({
     queryKey: queryKeys.order(id),
     queryFn: () => apiFetchAuthed<OrderDetail>(`/orders/${id}`),
