@@ -6,3 +6,12 @@ coverage/
 **/generated/prisma/
 .env
 *.log
+# 工程化产物
+coverage/
+reports/
+.stryker-tmp/
+apps/*/.stryker-tmp/
+api-coverage.log
+stryker-*.log
+api-dev.log
+web-dev.log

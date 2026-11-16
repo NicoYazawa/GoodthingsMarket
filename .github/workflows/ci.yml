@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint / Test / Coverage / Build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gm
+          POSTGRES_PASSWORD: gm
+          POSTGRES_DB: goodthings_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gm -d goodthings_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
+      TEST_DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
+      JWT_SECRET: ci-secret-at-least-32-bytes-long-000000
+      JWT_ISSUER: goodthings-market
+      JWT_AUDIENCE: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared
+        run: pnpm --filter @gm/shared build
+      - name: Lint
+        run: pnpm lint
+      - name: Web typecheck
+        run: pnpm --filter @gm/web exec tsc --noEmit
+      - name: Tests with coverage
+        run: pnpm test:coverage
+      - name: Build
+        run: pnpm build
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            packages/shared/coverage
+            apps/api/coverage
+            apps/web/coverage
+          retention-days: 7
+
+  mutation:
+    name: Mutation testing (master only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gm
+          POSTGRES_PASSWORD: gm
+          POSTGRES_DB: goodthings_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gm -d goodthings_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
+      TEST_DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
+      JWT_SECRET: ci-secret-at-least-32-bytes-long-000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @gm/shared build
+      - name: Shared mutation
+        run: pnpm --filter @gm/shared exec stryker run
+      - name: API mutation
+        run: pnpm --filter @gm/api exec stryker run

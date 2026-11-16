@@ -137,6 +137,33 @@
 | POST | /api/assistant/chat | AI 导购（body `{ message, locale? }`，登录可用） |
 | GET | /api/admin/analytics?days=7\|30 | 看板六区块聚合（ADMIN） |
 
+## 工程质量与 CI（工程化基线）
+
+- **CI**：`.github/workflows/ci.yml` —— push/PR 触发 lint、Web 类型检查、`pnpm test:coverage`（三包覆盖率阈值强制）、`pnpm build`；master 额外跑 Stryker 变异测试。Postgres 16 以 service 提供测试库。
+- **覆盖率**（`pnpm test:coverage`，阈值见各包 vitest 配置）：
+
+  | 包 | Lines | Functions | Branches | 说明 |
+  | --- | --- | --- | --- | --- |
+  | packages/shared | 99.66% | 83.33% | 100% | Zod 契约 + 错误码 |
+  | apps/api | 92.42% | 96.58% | 85.2% | 排除 `src/generated`（Prisma 生成代码） |
+  | apps/web | 87.98% | 83.5% | 76.12% | React 页面/组件/API hooks |
+
+- **变异测试**（`pnpm mutation`，StrykerJS + vitest runner）：
+  - `packages/shared`（order/product/category/analytics/assistant 契约）：**87.57%**（162 killed / 23 survived / 0 no-coverage）。
+  - `apps/api/src/orders/order-state-machine.ts`：**78.13%**（25 killed / 7 survived）。
+- **模拟测试**（`pnpm e2e:sim`）：`apps/api/test/journey.e2e-spec.ts` 端到端业务仿真——注册→浏览→加购→下单（扣库存）→创建支付→模拟渠道回调→管理员发货→确认收货→看板核对；外部渠道以 fake adapter 仿真，无真实网络。
+- **Docker**：`apps/api/Dockerfile`（Node 22 多阶段构建 API）、`apps/web/Dockerfile`（构建后 nginx 托管 SPA，`deploy/nginx.conf` 提供 history fallback）；`.dockerignore` 排除依赖/产物。
+
+```powershell
+pnpm test:coverage      # 三包覆盖率（阈值不达标即失败）
+pnpm mutation           # 共享契约 + 订单状态机变异测试
+pnpm e2e:sim            # 端到端业务仿真（真实测试库 + fake 支付渠道）
+docker build -f apps/api/Dockerfile -t gm-api .
+docker build -f apps/web/Dockerfile -t gm-web --build-arg VITE_API_URL=http://localhost:3000/api .
+```
+
+- **尚未覆盖的工程化项**：浏览器级 Playwright E2E（当前为 API 仿真 + RTL 组件测试）、图片上传/对象存储、监控告警与日志采集、生产 compose/Helm。
+
 ## 测试
 
 - `pnpm test`（turbo 跑 shared + api + web 全部用例）
