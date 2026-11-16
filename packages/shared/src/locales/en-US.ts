@@ -20,5 +20,6 @@ export const enUS = {
     PAYMENT_NOT_FOUND: 'Payment not found', PAYMENT_CALLBACK_INVALID: 'Invalid payment callback',
     PAYMENT_AMOUNT_MISMATCH: 'Payment amount mismatch', PAYMENT_NOT_CONFIGURED: 'Payment provider is not configured',
     PAYMENT_ORDER_NOT_PAYABLE: 'This order cannot be paid now', PAYMENT_ALREADY_PAID: 'Order already paid',
+    ASSISTANT_RATE_LIMITED: 'Too many AI requests, please try again shortly', ASSISTANT_FAILED: 'AI assistant is temporarily unavailable',
   },
 } as const;

@@ -20,5 +20,6 @@ export const zhCN = {
     PAYMENT_NOT_FOUND: '支付单不存在', PAYMENT_CALLBACK_INVALID: '支付回调校验失败',
     PAYMENT_AMOUNT_MISMATCH: '支付金额不一致', PAYMENT_NOT_CONFIGURED: '支付渠道未配置',
     PAYMENT_ORDER_NOT_PAYABLE: '该订单当前不可支付', PAYMENT_ALREADY_PAID: '订单已支付',
+    ASSISTANT_RATE_LIMITED: 'AI 导购请求过于频繁，请稍后再试', ASSISTANT_FAILED: 'AI 导购暂时不可用',
   },
 } as const;
