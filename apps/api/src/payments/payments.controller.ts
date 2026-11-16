@@ -7,13 +7,12 @@ import {
   Param,
   Post,
   Req,
-  Res,
 } from '@nestjs/common';
 import type { CreatePaymentInput } from '@gm/shared';
 import { createPaymentSchema } from '@gm/shared';
 import { Public } from '@nestjs/authentication';
 import type { RawBodyRequest } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { PaymentProviderRegistry } from './payment-provider.registry.js';
 import { PaymentsService } from './payments.service.js';
 import { PaymentSettlementService } from './payment-settlement.service.js';
@@ -56,7 +55,7 @@ export class PaymentsController {
   @Post('payments/alipay/notify')
   @Public()
   @HttpCode(HttpStatus.OK)
-  async alipayNotify(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<string> {
+  async alipayNotify(@Req() req: Request): Promise<string> {
     try {
       const adapter = this.registry.get('ALIPAY');
       const callback = await adapter.verifyCallback({ headers: req.headers, body: req.body });

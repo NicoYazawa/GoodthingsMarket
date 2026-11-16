@@ -1,6 +1,6 @@
 # GoodthingsMarket
 
-自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 3 前端 —— 购物车 / 确认订单 / 订单列表详情 / 个人中心已打通，后端 M1–M3 已就绪。
+自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 4 —— 双支付（支付宝沙箱 + Stripe 测试模式）已接入，买家端「浏览 → 加购 → 下单 → 支付 → 订单」闭环打通；后端 M1–M3 与前端 M2/M3 均已就绪。
 设计文档：`docs/superpowers/specs/2026-11-12-goodthings-market-design.md`。
 
 ## 架构
@@ -84,6 +84,26 @@
 | POST | /api/orders/:id/confirm-receipt | 确认收货 | 200 |
 
 订单状态机：`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`，`PENDING_PAYMENT → CANCELLED`（用户取消/30 分钟超时，回滚库存）；发货 7 天自动完成。非法迁移 → 409 `ORDER_ILLEGAL_TRANSITION`。以上接口均需登录（无游客购物车）。
+
+## 支付 API（里程碑 4：支付宝沙箱 + Stripe 测试）
+
+| 方法 | 路径 | 说明 | 成功响应 |
+| --- | --- | --- | --- |
+| POST | /api/orders/:id/payments | 创建支付（body `{ provider: 'ALIPAY'\|'STRIPE' }`，仅本人待付款订单） | 201 `{ paymentId, provider, payUrl }` |
+| POST | /api/payments/stripe/webhook | Stripe 回调（raw body + `Stripe-Signature`，处理 `checkout.session.completed`） | 200 `{ received: true }` |
+| POST | /api/payments/alipay/notify | 支付宝异步通知（form-urlencoded + RSA2 验签） | 200 文本 `success` / `failure` |
+
+- 金额/订单校验：回调金额必须与支付单一致（否则 400 `PAYMENT_AMOUNT_MISMATCH`）；用 `metadata.paymentId`（Stripe）/ `out_trade_no`（支付宝）查我方支付单，不信任回调载荷。
+- 幂等：重复回调 / 重复 notify 只落账一次（`Payment.externalTradeNo` 唯一 + 条件更新）；`Payment.callbackRaw` 存档原文。
+- 状态联动：支付成功驱动订单 `PENDING_PAYMENT → PAID`（`OrderStatusHistory` operator=`SYSTEM`）；订单已取消/已支付时只记录支付成功，不做非法迁移（退款属二期）。
+- 错误码：`PAYMENT_NOT_FOUND` / `PAYMENT_CALLBACK_INVALID` / `PAYMENT_AMOUNT_MISMATCH` / `PAYMENT_NOT_CONFIGURED` / `PAYMENT_ORDER_NOT_PAYABLE`；渠道未配置时创建支付返回 503。
+
+### 本地演示（需先填 `.env` 支付项）
+
+1. **Stripe**：`stripe listen --forward-to localhost:3000/api/payments/stripe/webhook`，把输出的 `whsec_...` 填入 `STRIPE_WEBHOOK_SECRET`；前端支付页选「信用卡 / Stripe」，用测试卡 `4242 4242 4242 4242` 完成支付。
+2. **支付宝**：`ngrok http 3000`，把公网地址填入 `ALIPAY_NOTIFY_URL`（如 `https://xxx.ngrok-free.app/api/payments/alipay/notify`）；前端支付页选「支付宝」，用沙箱买家账号在支付宝网关完成支付。
+3. 支付完成后浏览器回到 `/orders/:id?paid=1`，页面自动轮询订单状态并展示「支付成功」；订单详情/列表状态变为待发货。
+4. 回调幂等：对同一 session/notify 重复回调不会重复记账（可用 Stripe CLI 重放事件验证）。
 
 ## 测试
 
