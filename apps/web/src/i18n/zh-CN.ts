@@ -7,6 +7,7 @@ export const zhCN = {
   nav: {
     home: '首页', shop: '全部好物', aiGuide: 'AI 导购', login: '登录', register: '注册',
     logout: '退出登录', cart: '购物车', language: '语言', aiSoon: 'AI 导购将在里程碑 6 开放',
+    orders: '我的订单', account: '个人中心', favSoon: '收藏功能将在里程碑 7 开放',
   },
   auth: {
     loginTitle: '登录账号', registerTitle: '创建账号',

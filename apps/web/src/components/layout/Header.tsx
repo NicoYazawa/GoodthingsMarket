@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/useAuth.js';
+import { useCartItemCount } from '../../api/cart.js';
 import { useToast } from '../ui/Toast.js';
 import { switchLanguage } from '../../i18n/index.js';
 
@@ -9,6 +10,7 @@ export function Header() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user, status, signOut } = useAuth();
+  const cartCount = useCartItemCount();
   const toast = useToast();
   const [q, setQ] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,8 +72,22 @@ export function Header() {
             {menuOpen && (
               <div
                 id="header-user-menu"
-                className="absolute top-full right-0 mt-2 w-32 rounded-card border border-line bg-card py-1 shadow-[var(--shadow-md)]"
+                className="absolute top-full right-0 mt-2 w-36 rounded-card border border-line bg-card py-1 shadow-[var(--shadow-md)]"
               >
+                <Link
+                  to="/orders"
+                  className="block px-4 py-2 text-sm text-ink-2 hover:bg-line-soft hover:text-ink"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t('nav.orders')}
+                </Link>
+                <Link
+                  to="/account"
+                  className="block px-4 py-2 text-sm text-ink-2 hover:bg-line-soft hover:text-ink"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {t('nav.account')}
+                </Link>
                 <button
                   type="button"
                   className="w-full px-4 py-2 text-left text-sm text-ink-2 hover:bg-line-soft hover:text-ink"
@@ -97,9 +113,11 @@ export function Header() {
         )}
         <Link to="/cart" aria-label={t('nav.cart')} className="relative text-ink-2 hover:text-ink">
           🛒
-          <span className="num absolute -top-1 -right-2 rounded-pill bg-brand px-1.5 text-[10px] font-semibold text-white">
-            {0}
-          </span>
+          {cartCount > 0 && (
+            <span className="num absolute -top-1 -right-2 rounded-pill bg-brand px-1.5 text-[10px] font-semibold text-white">
+              {cartCount > 99 ? '99+' : cartCount}
+            </span>
+          )}
         </Link>
       </div>
     </header>

@@ -7,6 +7,7 @@ export const enUS = {
   nav: {
     home: 'Home', shop: 'Shop', aiGuide: 'AI Guide', login: 'Sign in', register: 'Sign up',
     logout: 'Sign out', cart: 'Cart', language: 'Language', aiSoon: 'AI Guide arrives in milestone 6',
+    orders: 'My Orders', account: 'My Account', favSoon: 'Favorites arrive in milestone 7',
   },
   auth: {
     loginTitle: 'Sign in', registerTitle: 'Create account',

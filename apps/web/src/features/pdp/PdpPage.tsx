@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useProduct } from '../../api/catalog.js';
 import { ApiError, apiFetchAuthed } from '../../api/client.js';
+import { queryKeys } from '../../api/query-keys.js';
 import { useAuth } from '../../auth/useAuth.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
@@ -23,6 +25,7 @@ export function PdpPage() {
   const { status } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [skuId, setSkuId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -69,6 +72,7 @@ export function PdpPage() {
 
     try {
       await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
       toast.show(t('pdp.added'));
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
