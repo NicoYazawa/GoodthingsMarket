@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { CategoryNode, ProductListQuery } from '@gm/shared';
@@ -12,6 +12,7 @@ import { Spinner } from '../../components/ui/Spinner.js';
 import { FilterSidebar } from './FilterSidebar.js';
 import { SearchTabs, type PlpTab } from './SearchTabs.js';
 import { SortBar, type SortKey } from './SortBar.js';
+import { trackEvent } from '../../lib/track.js';
 
 const LIMIT = 12;
 const SORTS: readonly SortKey[] = ['newest', 'price_asc', 'price_desc'];
@@ -43,6 +44,7 @@ function findCategory(nodes: CategoryNode[] | undefined, id: string): CategoryNo
 export function PlpPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
+  const trackedSearchRef = useRef<string | null>(null);
   const [tab, setTab] = useState<PlpTab>('standard');
   const lang = i18n.language === 'zh-CN' ? 'zh' : 'en';
 
@@ -72,6 +74,13 @@ export function PlpPage() {
 
   const title = categoryId ? (findCategory(categories.data, categoryId)?.nameI18n[lang] ?? t('plp.allProducts')) : t('plp.allProducts');
   const total = products.data?.total ?? 0;
+  // 搜索埋点：同一 query 只上报一次（含结果数，供看板「需求缺口」）
+  useEffect(() => {
+    if (!q || !products.data || trackedSearchRef.current === q) return;
+    trackedSearchRef.current = q;
+    trackEvent({ type: 'SEARCH', source: 'STANDARD', query: q, metadata: { resultCount: products.data.total } });
+  }, [q, products.data]);
+
 
   function updateParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params);
@@ -119,6 +128,9 @@ export function PlpPage() {
             <div role="tabpanel" className="rounded-box bg-brand-soft px-8 py-12 text-center">
               <h2 className="text-lg font-bold text-brand">✦ {t('plp.tabAi')}</h2>
               <p className="mt-2 text-sm text-ink-2">{t('plp.aiPlaceholder')}</p>
+              <Link to="/assistant" className="mt-4 inline-block rounded-pill bg-brand px-5 py-2 text-sm font-semibold text-white">
+                {t('plp.aiEntry')}
+              </Link>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {[t('home.bannerAiChip1'), t('home.bannerAiChip2')].map((chip) => (
                   <span key={chip} className="rounded-pill border border-brand/20 px-3 py-1 text-xs text-brand">

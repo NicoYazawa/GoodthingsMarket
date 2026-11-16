@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import { QuantityStepper } from '../../components/ui/QuantityStepper.js';
 import { Spinner } from '../../components/ui/Spinner.js';
 import { useToast } from '../../components/ui/Toast.js';
 import { errorMessage } from '../../i18n/errors.js';
+import { trackEvent } from '../../lib/track.js';
 import { ImageGallery } from './ImageGallery.js';
 import { ProductTabs } from './ProductTabs.js';
 import { SkuSelector } from './SkuSelector.js';
@@ -27,6 +28,10 @@ export function PdpPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // 浏览埋点：每个商品详情页一次
+  useEffect(() => {
+    if (id) trackEvent({ type: 'PRODUCT_VIEW', source: 'DIRECT', productId: id });
+  }, [id]);
   const [skuId, setSkuId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
 
@@ -74,6 +79,7 @@ export function PdpPage() {
       await apiFetchAuthed('/cart/items', { method: 'POST', json: { skuId: selectedSku.id, quantity } });
       void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
       toast.show(t('pdp.added'));
+      trackEvent({ type: 'ADD_TO_CART', source: 'DIRECT', productId: data.id });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
       toast.show(errorMessage(i18n.language, code), 'danger');

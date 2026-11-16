@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ProductListItem } from '@gm/shared';
 import { Price } from '../ui/Price.js';
+import { trackEvent } from '../../lib/track.js';
 
 /** 商品卡：图 4:5 / 标题两行 / 首个 SKU 规格 / 价格。收藏 ♡ 属二期（M7），不渲染。 */
 export function ProductCard({ product }: { product: ProductListItem }) {
@@ -13,7 +14,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
   return (
     <Link
       to={`/products/${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-box border border-line bg-card transition-shadow hover:shadow-[var(--shadow-md)]"
+      onClick={() => trackEvent({ type: 'PRODUCT_CLICK', source: 'STANDARD', productId: product.id })}      className="group flex flex-col overflow-hidden rounded-box border border-line bg-card transition-shadow hover:shadow-[var(--shadow-md)]"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-line-soft">
         {cover ? (
