@@ -39,6 +39,8 @@ export function toOrderDetail(o: OrderFull): OrderDetail {
     shippedAt: o.shippedAt?.toISOString() ?? null,
     completedAt: o.completedAt?.toISOString() ?? null,
     cancelDeadline: o.cancelDeadline?.toISOString() ?? null,
+    trackingNo: o.trackingNo,
+    carrier: o.carrier,
     items: o.items.map(toItemPublic),
     history: [...o.history].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map(toHistoryPublic),
   };

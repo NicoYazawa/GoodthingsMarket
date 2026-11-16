@@ -160,6 +160,9 @@ describe('orders', () => {
     const detail = await auth(request(app.getHttpServer()).get(`/api/orders/${orderId}`), token);
     expect(detail.status).toBe(200);
     expect(detail.body.items).toHaveLength(1);
+    // M5：订单详情返回物流字段（未发货为 null）
+    expect(detail.body.trackingNo).toBeNull();
+    expect(detail.body.carrier).toBeNull();
 
     // 取消 → 回滚库存
     const cancelled = await auth(request(app.getHttpServer()).post(`/api/orders/${orderId}/cancel`), token);

@@ -149,6 +149,8 @@ model Order {
   createdAt       DateTime         @default(now())
   paidAt          DateTime?
   shippedAt       DateTime?
+  trackingNo      String?
+  carrier         String?
   completedAt     DateTime?
   items           OrderItem[]
   history         OrderStatusHistory[]

@@ -60,6 +60,15 @@ export class ProductRepository {
     return p ? { ...toProductListItem(p), status: p.status } : null;
   }
 
+  /** 管理端详情：任意状态（编辑器回填需要 OFF_SALE/DRAFT 商品）。 */
+  async findAdminDetail(id: string): Promise<ProductPublic | null> {
+    const p = await this.prisma.product.findFirst({
+      where: { id },
+      include: { images: true, skus: true },
+    });
+    return p ? { ...toProductListItem(p), status: p.status } : null;
+  }
+
   private buildWhere(q: ListQuery, includeHidden: boolean): Prisma.Sql {
     const parts: Prisma.Sql[] = [];
     if (!includeHidden) parts.push(Prisma.sql`p."status" = 'ON_SALE'`);

@@ -1,9 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthenticationGuard } from '@nestjs/authentication';
-import {
-  adminListQuerySchema, createProductSchema, skuInputSchema, updateProductSchema,
-  type AdminListQuery, type CreateProductInput, type SkuInput, type UpdateProductInput,
-} from '@gm/shared';
+import { ErrorCodes, adminListQuerySchema, createProductSchema, skuInputSchema, updateProductSchema } from '@gm/shared';
+import type { AdminListQuery, CreateProductInput, SkuInput, UpdateProductInput } from '@gm/shared';
 import { AdminGuard } from '../../common/admin.guard.js';
 import { ProductRepository } from '../product.repository.js';
 import { ProductsService } from '../products.service.js';
@@ -25,6 +23,15 @@ export class AdminProductsController {
   @Post()
   create(@Body({ schema: createProductSchema }) body: CreateProductInput) {
     return this.products.create(body);
+  }
+
+  @Get(':id')
+  async detail(@Param('id') id: string) {
+    const product = await this.repo.findAdminDetail(id);
+    if (!product) {
+      throw new NotFoundException({ code: ErrorCodes.PRODUCT_NOT_FOUND, message: 'Product not found' });
+    }
+    return product;
   }
 
   @Patch(':id')
