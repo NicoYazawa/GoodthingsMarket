@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -81,5 +82,84 @@ describe('OrderDetailPage', () => {
     expect(screen.getAllByText('798.00').length).toBeGreaterThan(0);
     expect(screen.getByText('提交订单')).toBeInTheDocument();
     expect(screen.getByText(/前完成支付/)).toBeInTheDocument();
+  });
+
+  it('PENDING_PAYMENT：取消订单 POST /cancel 并刷新为已取消', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const cancelled = {
+      ...ORDER,
+      status: 'CANCELLED',
+      cancelDeadline: null,
+      history: [
+        ...ORDER.history,
+        {
+          id: 'h2',
+          fromStatus: 'PENDING_PAYMENT',
+          toStatus: 'CANCELLED',
+          operator: 'USER',
+          note: null,
+          createdAt: '2026-11-16T08:40:00.000Z',
+        },
+      ],
+    };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      if (url.includes('/api/orders/o1/cancel')) {
+        expect((init as RequestInit).method).toBe('POST');
+        return json(cancelled);
+      }
+      return json(ORDER);
+    });
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    await userEvent.setup().click(screen.getByRole('button', { name: /取消订单/ }));
+    await waitFor(() => expect(screen.getAllByText('订单已取消').length).toBeGreaterThan(0));
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/orders/o1/cancel'))).toBe(true);
+  });
+
+  it('PENDING_PAYMENT：去支付为里程碑 4 占位 toast', async () => {
+    mockFetch();
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    await userEvent.setup().click(screen.getByRole('button', { name: /去支付/ }));
+    expect(await screen.findByText(/里程碑 4/)).toBeInTheDocument();
+  });
+
+  it('SHIPPED：确认收货 POST confirm-receipt 并刷新为已完成', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const shipped = { ...ORDER, status: 'SHIPPED', cancelDeadline: null };
+    const received = {
+      ...shipped,
+      status: 'COMPLETED',
+      completedAt: '2026-11-16T10:00:00.000Z',
+      history: [
+        ...ORDER.history,
+        {
+          id: 'h2',
+          fromStatus: 'SHIPPED',
+          toStatus: 'COMPLETED',
+          operator: 'USER',
+          note: null,
+          createdAt: '2026-11-16T10:00:00.000Z',
+        },
+      ],
+    };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json({ accessToken: 't1', expiresIn: 900 });
+      if (url.includes('/auth/me')) return json(USER);
+      if (url.includes('/api/orders/o1/confirm-receipt')) {
+        expect((init as RequestInit).method).toBe('POST');
+        return json(received);
+      }
+      return json(shipped);
+    });
+    renderDetail();
+    await screen.findByText('GM202611160001');
+    await userEvent.setup().click(screen.getByRole('button', { name: /确认收货/ }));
+    await waitFor(() => expect(screen.getByText('已确认收货')).toBeInTheDocument());
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/confirm-receipt'))).toBe(true);
   });
 });

@@ -1,11 +1,14 @@
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatus } from '@gm/shared';
-import { useOrder } from '../../api/orders.js';
+import { ApiError } from '../../api/client.js';
+import { useCancelOrder, useConfirmReceipt, useOrder } from '../../api/orders.js';
 import { Button } from '../../components/ui/Button.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
 import { Price } from '../../components/ui/Price.js';
 import { Spinner } from '../../components/ui/Spinner.js';
+import { useToast } from '../../components/ui/Toast.js';
+import { errorMessage } from '../../i18n/errors.js';
 import { formatDateTime } from '../../lib/format.js';
 import { OrderStatusBadge } from './OrderStatusBadge.js';
 import { OrderTimeline } from './OrderTimeline.js';
@@ -24,7 +27,15 @@ const SUBTITLE_KEYS: Record<OrderStatus, string> = {
 export function OrderDetailPage() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation();
+  const toast = useToast();
   const order = useOrder(id);
+  const cancel = useCancelOrder();
+  const receive = useConfirmReceipt();
+
+  function toastError(error: unknown) {
+    const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
+    toast.show(errorMessage(i18n.language, code), 'danger');
+  }
 
   if (order.isPending) {
     return (
@@ -44,6 +55,22 @@ export function OrderDetailPage() {
 
   const detail = order.data;
   const address = parseAddressSnapshot(detail.addressSnapshot);
+
+  function handleCancel() {
+    if (!window.confirm(t('orders.cancelConfirm'))) return;
+    cancel.mutate(detail.id, {
+      onSuccess: () => toast.show(t('orders.cancelSuccess')),
+      onError: toastError,
+    });
+  }
+
+  function handleReceive() {
+    if (!window.confirm(t('orders.receiveConfirm'))) return;
+    receive.mutate(detail.id, {
+      onSuccess: () => toast.show(t('orders.receiveSuccess')),
+      onError: toastError,
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -141,6 +168,22 @@ export function OrderDetailPage() {
               </dd>
             </div>
           </dl>
+
+          {detail.status === 'PENDING_PAYMENT' && (
+            <div className="mt-3 space-y-2">
+              <Button variant="secondary" className="w-full" onClick={() => toast.show(t('orders.paySoon'))}>
+                {t('orders.payNow')}
+              </Button>
+              <Button variant="secondary" className="w-full" loading={cancel.isPending} onClick={handleCancel}>
+                {t('orders.cancel')}
+              </Button>
+            </div>
+          )}
+          {detail.status === 'SHIPPED' && (
+            <Button className="mt-3 w-full" loading={receive.isPending} onClick={handleReceive}>
+              {t('orders.confirmReceipt')}
+            </Button>
+          )}
         </aside>
       </div>
     </div>
