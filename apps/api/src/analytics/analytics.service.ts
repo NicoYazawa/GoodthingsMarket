@@ -84,7 +84,6 @@ export class AnalyticsService {
         where: { status: { in: [...PAID_STATUSES] }, paidAt: { gte: yesterday, lt: today } },
         select: { id: true, totalAmount: true },
       }),
-      this.prisma.user.count(),
       this.prisma.analyticsEvent.count({ where: { type: 'AI_QUERY', createdAt: { gte: today, lt: tomorrow } } }),
       this.prisma.analyticsEvent.count({ where: { type: 'AI_QUERY', createdAt: { gte: yesterday, lt: today } } }),
       this.prisma.order.aggregate({
@@ -281,7 +280,7 @@ export class AnalyticsService {
   }
 
   private async users(rangeStart: Date): Promise<AnalyticsDashboard['users']> {
-    const [registrationRows, orders, userCount] = await Promise.all([
+    const [registrationRows, orders] = await Promise.all([
       this.prisma.$queryRaw<Array<{ day: Date; count: number }>>`
         SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::int AS count
         FROM "User" WHERE "createdAt" >= ${rangeStart} GROUP BY 1 ORDER BY 1`,
@@ -289,7 +288,6 @@ export class AnalyticsService {
         where: { createdAt: { gte: rangeStart } },
         select: { userId: true, createdAt: true, totalAmount: true },
       }),
-      this.prisma.user.count(),
     ]);
 
     const ordersByUser = new Map<string, { count: number; earliest: Date }>();

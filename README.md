@@ -1,6 +1,6 @@
 # GoodthingsMarket
 
-自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 5 —— 管理后台全栈（商品/分类/SKU、订单管理、发货填物流单号）已接入，买家端「浏览 → 加购 → 下单 → 支付 → 发货 → 收货」闭环打通；M1–M4 已合并 master。
+自营单店铺电商（TypeScript 全栈）。当前进度：里程碑 6 —— AI 导购、搜索完善与数据分析看板已接入；M1–M5 已合并 master。
 设计文档：`docs/superpowers/specs/2026-11-12-goodthings-market-design.md`。
 
 ## 架构
@@ -121,6 +121,21 @@
 | GET | /api/admin/orders | 全量订单列表（`status`/`orderNo`/`page`/`limit`，含买家 name/email） |
 | GET | /api/admin/orders/:id | 订单详情（订单 + 买家公开信息） |
 | POST | /api/admin/orders/:id/ship | 发货（body `{ trackingNo, carrier? }`，`PAID → SHIPPED`；非法状态 409 `ORDER_ILLEGAL_TRANSITION`） |
+
+## AI 导购与数据分析（里程碑 6）
+
+- AI 导购：<http://localhost:5173/assistant>（登录后可用；商品列表搜索框旁也有入口）。自然语言需求 → LLM function calling 调用 `searchProducts`（仅商品只读工具）→ 结构化推荐卡片。
+- LLM 配置（OpenAI 兼容）：`.env` 填 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`（默认 `deepseek-chat`）。**未配置或超时/失败时自动降级**为关键词搜索，并在页面明示「AI 暂不可用」。
+- 成本与安全：每用户每分钟 10 次（429 `ASSISTANT_RATE_LIMITED`）；消息 ≤500 字；工具白名单；输出强制 JSON。
+- 数据分析看板：<http://localhost:5173/admin/analytics>（ADMIN）——KPI、销售趋势、分类/渠道、搜索 vs AI、商品（热销/浏览/低库存）、转化漏斗、用户分析；`days=7|30`。低库存阈值 `LOW_STOCK_THRESHOLD`（默认 10）。
+- 埋点：前端统一 `trackEvent()`；登录用户 `POST /api/events/track`，游客 `POST /api/events/track-public`；事件 `SEARCH / AI_QUERY / PRODUCT_CLICK / PRODUCT_VIEW / ADD_TO_CART`，`source` 为 `STANDARD / AI_ASSISTANT / DIRECT`。金额/订单指标直接从 Order/Payment 聚合（事件表只记行为）。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | /api/events/track | 登录用户行为埋点（服务端记录 userId） |
+| POST | /api/events/track-public | 游客行为埋点（userId 为空） |
+| POST | /api/assistant/chat | AI 导购（body `{ message, locale? }`，登录可用） |
+| GET | /api/admin/analytics?days=7\|30 | 看板六区块聚合（ADMIN） |
 
 ## 测试
 
