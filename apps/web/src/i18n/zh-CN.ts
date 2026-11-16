@@ -129,6 +129,16 @@ export const zhCN = {
     inputLabel: '需求描述', inputPlaceholder: '例如：200 元以内适合通勤的蓝牙耳机', send: '发送', thinking: 'AI 正在思考…',
     fallbackNote: 'AI 暂不可用，以下为普通搜索结果', error: 'AI 导购暂时不可用，请稍后再试',
   },
+  analytics: {
+    title: '数据分析看板', sub: '销售、搜索/AI、商品、漏斗与用户分析（真实聚合）',
+    loadFailed: '看板数据加载失败，请稍后重试', range7: '近 7 天', range30: '近 30 天',
+    kpi: '核心指标', gmvToday: '今日 GMV', ordersToday: '今日订单', conversion: '支付转化率', usersTotal: '注册用户', aiQueries: 'AI 调用（今日）',
+    salesTrend: '销售趋势（GMV / 订单量）', categorySales: '分类销售额', paymentChannels: '支付渠道',
+    searchVsAi: '搜索 vs AI 导购', standardQueries: '传统搜索次数', aiQueriesLabel: 'AI 调用次数', standardClicks: '搜索来源点击', aiClicks: 'AI 推荐点击',
+    topQueries: '热门搜索词 Top 10', zeroResultQueries: '无结果搜索（需求缺口）',
+    products: '商品分析', topSold: '热销 Top', lowStock: '低库存预警', product: '商品', spec: '规格', stock: '库存', zeroSales: '零动销商品数',
+    funnel: '转化漏斗', users: '用户分析', newUsers: '新客下单', returningUsers: '老客下单', repeatRate: '复购率', avgOrders: '平均下单频次',
+  },
   admin: {
     title: '管理后台', overview: '经营概览', products: '商品管理', categories: '分类管理', orders: '订单管理',
     analytics: '数据分析', analyticsSoon: '里程碑 6', analyticsHint: '趋势/漏斗/商品与用户分析将在里程碑 6 接入（recharts）。',

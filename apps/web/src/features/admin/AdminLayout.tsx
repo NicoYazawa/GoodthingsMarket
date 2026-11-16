@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/admin/products', labelKey: 'admin.products', end: false },
   { to: '/admin/categories', labelKey: 'admin.categories', end: false },
   { to: '/admin/orders', labelKey: 'admin.orders', end: false },
+  { to: '/admin/analytics', labelKey: 'admin.analytics', end: false },
 ] as const;
 
 export function AdminLayout() {

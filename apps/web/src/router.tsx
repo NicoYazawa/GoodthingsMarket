@@ -22,6 +22,7 @@ import { AdminProductEditorPage } from './features/admin/AdminProductEditorPage.
 import { AdminCategoriesPage } from './features/admin/AdminCategoriesPage.js';
 import { AdminOrdersPage } from './features/admin/AdminOrdersPage.js';
 import { AdminOrderDetailPage } from './features/admin/AdminOrderDetailPage.js';
+import { AdminAnalyticsPage } from './features/admin/AdminAnalyticsPage.js';
 
 export function AppRoutes() {
   return (
@@ -107,6 +108,7 @@ export function AppRoutes() {
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="orders/:id" element={<AdminOrderDetailPage />} />
+        <Route path="analytics" element={<AdminAnalyticsPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

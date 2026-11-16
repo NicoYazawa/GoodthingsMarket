@@ -129,6 +129,16 @@ export const enUS = {
     inputLabel: 'Your request', inputPlaceholder: 'e.g. noise-cancelling earbuds under 200', send: 'Send', thinking: 'AI is thinking…',
     fallbackNote: 'AI is temporarily unavailable, showing keyword search results', error: 'AI assistant is temporarily unavailable, please retry later',
   },
+  analytics: {
+    title: 'Analytics', sub: 'Sales, search/AI, products, funnel and users (real aggregates)',
+    loadFailed: 'Failed to load analytics, please retry', range7: 'Last 7 days', range30: 'Last 30 days',
+    kpi: 'Key metrics', gmvToday: 'GMV today', ordersToday: 'Orders today', conversion: 'Paid conversion', usersTotal: 'Registered users', aiQueries: 'AI queries (today)',
+    salesTrend: 'Sales trend (GMV / orders)', categorySales: 'Sales by category', paymentChannels: 'Payment channels',
+    searchVsAi: 'Search vs AI guide', standardQueries: 'Search queries', aiQueriesLabel: 'AI calls', standardClicks: 'Search-sourced clicks', aiClicks: 'AI-sourced clicks',
+    topQueries: 'Top search queries', zeroResultQueries: 'Zero-result queries (demand gap)',
+    products: 'Products', topSold: 'Top sellers', lowStock: 'Low stock alerts', product: 'Product', spec: 'Spec', stock: 'Stock', zeroSales: 'Zero-sales products',
+    funnel: 'Conversion funnel', users: 'Users', newUsers: 'New buyers', returningUsers: 'Returning buyers', repeatRate: 'Repeat rate', avgOrders: 'Avg orders/user',
+  },
   admin: {
     title: 'Admin Console', overview: 'Overview', products: 'Products', categories: 'Categories', orders: 'Orders',
     analytics: 'Analytics', analyticsSoon: 'Milestone 6', analyticsHint: 'Trends, funnels, product and user analytics arrive in milestone 6 (recharts).',
