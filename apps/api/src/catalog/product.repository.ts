@@ -24,7 +24,6 @@ export class ProductRepository {
     const statusById = new Map(withStatus.map((r) => [r.id, r.status]));
     return { items: items.map((i) => ({ ...i, status: statusById.get(i.id) ?? 'DRAFT' })), total };
   }
-
   private async list(q: ListQuery, includeHidden: boolean): Promise<{ items: ProductListItem[]; total: number }> {
     const where = this.buildWhere(q, includeHidden);
     const orderBy =
@@ -32,7 +31,9 @@ export class ProductRepository {
         ? Prisma.sql`min_price ASC NULLS LAST`
         : q.sort === 'price_desc'
           ? Prisma.sql`min_price DESC NULLS LAST`
-          : Prisma.sql`p."createdAt" DESC`;
+          : q.search
+            ? Prisma.sql`GREATEST(similarity(p."nameI18n"->>'zh', ${q.search}), similarity(p."nameI18n"->>'en', ${q.search})) DESC, p."createdAt" DESC`
+            : Prisma.sql`p."createdAt" DESC`;
     const offset = (q.page - 1) * q.limit;
 
     const countRows = await this.prisma.$queryRaw<Array<{ total: number }>>`
