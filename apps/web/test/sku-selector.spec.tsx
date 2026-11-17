@@ -29,7 +29,7 @@ describe('SkuSelector', () => {
     expect(screen.getByRole('radio', { name: '2.0m' })).toBeDisabled();
   });
 
-  it('取消单个维度不会清空其他已选维度', async () => {
+  it('规格必选：点击已选值不会取消该维度', async () => {
     const onChange = vi.fn();
     render(<SkuSelector skus={skus} value={null} onChange={onChange} />);
     const user = userEvent.setup();
@@ -38,10 +38,11 @@ describe('SkuSelector', () => {
     await user.click(screen.getByRole('radio', { name: '1.8m' }));
     expect(onChange).toHaveBeenLastCalledWith('s1');
 
-    // 再点一次 1.8m 取消该维度：颜色仍保持 奶油白
+    // 再点一次 1.8m：必选语义下不取消，仍解析为 s1
     await user.click(screen.getByRole('radio', { name: '1.8m' }));
-    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(onChange).toHaveBeenLastCalledWith('s1');
     expect(screen.getByRole('radio', { name: '奶油白' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '1.8m' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('resolveSku：维度未选满返回 null', () => {

@@ -105,6 +105,23 @@ describe('PdpPage', () => {
     expect(screen.getByTestId('location').textContent).toBe('/login?redirect=%2Fproducts%2Fp1');
   });
 
+  it('规格必选：重复点击已选值不会取消，加购始终可用', async () => {
+    mockFetch();
+    renderPdp();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: '云感四件套' })).toBeInTheDocument(),
+    );
+    expect(await screen.findByText(/现货 48 件/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    // 默认选中 奶油白/1.8m；重复点击已选值不应清空规格
+    await user.click(screen.getByRole('radio', { name: '奶油白' }));
+    await user.click(screen.getByRole('radio', { name: '1.8m' }));
+    expect(screen.getByRole('radio', { name: '奶油白' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '1.8m' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { name: /加入购物车/ })).toBeEnabled();
+    expect(await screen.findByText(/现货 48 件/)).toBeInTheDocument();
+  });
+
   it('库存三态：无货「补货中」、低库存「仅剩 N 件」、选中价随 SKU 变化', async () => {
     mockFetch();
     renderPdp();

@@ -46,7 +46,8 @@ export function SkuSelector({ skus, value, onChange }: SkuSelectorProps) {
 
   function pick(dimensionIndex: number, dimensionValue: string) {
     const next = selection.map((current, index) =>
-      index === dimensionIndex ? (current === dimensionValue ? null : dimensionValue) : current,
+      // 规格为必选项：点击已选值不取消，避免出现“无规格”状态
+      index === dimensionIndex ? dimensionValue : current,
     );
     setSelection(next);
     onChange(resolveSku(skus, next)?.id ?? null);
