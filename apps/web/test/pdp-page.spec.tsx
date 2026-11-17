@@ -79,17 +79,10 @@ function renderPdp() {
   );
 }
 
-async function selectSku(color: string, size: string) {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('radio', { name: color }));
-  await user.click(screen.getByRole('radio', { name: size }));
-  return user;
-}
-
 beforeEach(() => vi.restoreAllMocks());
 
 describe('PdpPage', () => {
-  it('渲染标题与最低价；选完 SKU 显示选中价与库存；游客加购跳登录并带 redirect', async () => {
+  it('渲染标题与最低价；默认选中首个有货规格；游客加购跳登录并带 redirect', async () => {
     mockFetch();
     renderPdp();
     await waitFor(() =>
@@ -101,13 +94,10 @@ describe('PdpPage', () => {
     expect(screen.getByText('✓ 包邮')).toBeInTheDocument();
     expect(screen.getByText('⏱ 48 小时发货')).toBeInTheDocument();
     expect(screen.getByText('↺ 7 天无理由')).toBeInTheDocument();
-    // 未选规格时按钮禁用并有明确提示（防误以为加购失效）
-    expect(screen.getByText('请先选择规格，选完后即可加入购物车')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /加入购物车/ })).toBeDisabled();
-
-    const user = await selectSku('奶油白', '1.8m');
-    expect(await screen.findByText(/现货 48 件/)).toBeInTheDocument();
+    // 默认选中首个有货规格：无需手动选择即可加购，且不再显示未选提示
     expect(screen.queryByText('请先选择规格，选完后即可加入购物车')).not.toBeInTheDocument();
+    expect(await screen.findByText(/现货 48 件/)).toBeInTheDocument();
+    const user = userEvent.setup();
     expect(screen.getByRole('button', { name: /加入购物车/ })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: /加入购物车/ }));
@@ -125,7 +115,6 @@ describe('PdpPage', () => {
 
     // 雾霾蓝 + 1.8m：stock=3 → 仅剩 3 件
     await user.click(screen.getByRole('radio', { name: '雾霾蓝' }));
-    await user.click(screen.getByRole('radio', { name: '1.8m' }));
     expect(await screen.findByText('仅剩 3 件')).toBeInTheDocument();
     expect(screen.getByText('399.00')).toBeInTheDocument();
     // 信任条图标/文案回归（防止编码损坏）: ✓ / ⏱ / ↺
@@ -162,7 +151,7 @@ describe('PdpPage', () => {
     );
     await waitFor(() => expect(screen.getByTestId('auth-status').textContent).toBe('authed'));
 
-    const user = await selectSku('奶油白', '1.8m');
+    const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /加入购物车/ }));
 
     await waitFor(() => expect(screen.getByText('已加入购物车')).toBeInTheDocument());

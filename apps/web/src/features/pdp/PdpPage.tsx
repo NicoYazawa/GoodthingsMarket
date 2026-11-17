@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -35,11 +35,16 @@ export function PdpPage() {
   const [skuId, setSkuId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
 
-  // 换不同商品时清空已选规格
+  // 换不同商品时默认选中第一个有货规格（无可售则首个），方便直接加购
+  const initializedProductRef = useRef<string | null>(null);
   useEffect(() => {
-    setSkuId(null);
+    const data = product.data;
+    if (!data || initializedProductRef.current === data.id) return;
+    initializedProductRef.current = data.id;
+    const preferred = data.skus.find((sku) => sku.stock > 0) ?? data.skus[0] ?? null;
+    setSkuId(preferred?.id ?? null);
     setQuantity(1);
-  }, [id]);
+  }, [product.data]);
   useEffect(() => {
     setQuantity(1);
   }, [skuId]);
@@ -91,7 +96,7 @@ export function PdpPage() {
       ? { text: t('pdp.oot'), className: 'text-ink-3' }
       : selectedSku.stock <= 10
         ? { text: t('pdp.lowStock', { count: selectedSku.stock }), className: 'text-danger' }
-        : { text: `${t('pdp.inStock')} 路 ${t('pdp.stockUnit', { count: selectedSku.stock })}`, className: 'text-success' }
+        : { text: t('pdp.stockAvailable', { count: selectedSku.stock }), className: 'text-success' }
     : null;
 
   return (
@@ -137,8 +142,6 @@ export function PdpPage() {
                 {selectedSku?.stock === 0 ? t('pdp.oot') : t('pdp.addToCart')}
               </Button>
             </div>
-            {/* 未选规格时按钮为禁用态（点击不会触发任何事件）——给出明确提示，避免误以为加购坏了 */}
-            {!selectedSku && <p className="text-xs text-ink-3">{t('pdp.selectSpecHint')}</p>}
           </div>
 
           <ul className="mt-6 flex flex-wrap gap-4 rounded-card bg-brand-soft px-4 py-3 text-xs text-brand">
