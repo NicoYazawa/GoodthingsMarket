@@ -100,7 +100,7 @@
 
 ### 本地演示（需先填 `.env` 支付项）
 
-1. **Stripe**：`stripe listen --forward-to localhost:3000/api/payments/stripe/webhook`，把输出的 `whsec_...` 填入 `STRIPE_WEBHOOK_SECRET`；前端支付页选「信用卡 / Stripe」，用测试卡 `4242 4242 4242 4242` 完成支付。
+1. **Stripe**：`stripe listen --forward-to localhost:3000/api/payments/stripe/webhook`，把输出的 `whsec_...` 填入 `STRIPE_WEBHOOK_SECRET`；前端支付页选「信用卡 / Stripe」，用测试卡 `4242 4242 4242 4242` 完成支付。（若账号默认开启 Managed Payments，创建 Session 时已显式关闭 `managed_payments`，避免强制要求商品 tax_code。）
 2. **支付宝**：`ngrok http 3000`，把公网地址填入 `ALIPAY_NOTIFY_URL`（如 `https://xxx.ngrok-free.app/api/payments/alipay/notify`）；前端支付页选「支付宝」，用沙箱买家账号在支付宝网关完成支付。
 3. 支付完成后浏览器回到 `/orders/:id?paid=1`，页面自动轮询订单状态并展示「支付成功」；订单详情/列表状态变为待发货。
 4. 回调幂等：对同一 session/notify 重复回调不会重复记账（可用 Stripe CLI 重放事件验证）。

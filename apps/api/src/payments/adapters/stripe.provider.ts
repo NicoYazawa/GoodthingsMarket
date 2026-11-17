@@ -29,6 +29,8 @@ export class StripeProvider implements PaymentProviderAdapter {
     const stripe = new Stripe(this.secretKey);
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      // 账号级 Managed Payments 默认开启时会强制 line_items 提供 tax_code；本项目不走 Managed Payments，显式关闭
+      managed_payments: { enabled: false },
       client_reference_id: ctx.paymentId,
       metadata: { paymentId: ctx.paymentId, orderId: ctx.orderId, orderNo: ctx.orderNo },
       line_items: [
