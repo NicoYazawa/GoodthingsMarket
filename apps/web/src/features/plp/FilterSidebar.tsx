@@ -133,9 +133,11 @@ export function FilterSidebar({
             ))}
           </div>
           <form className="space-y-2" onSubmit={submitPrice}>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <Input
                 aria-label={t('plp.minPrice')}
+                containerClassName="min-w-0"
+                className="w-full"
                 inputMode="numeric"
                 placeholder={t('plp.minPrice')}
                 value={customMin}
@@ -144,6 +146,8 @@ export function FilterSidebar({
               <span className="text-ink-3">—</span>
               <Input
                 aria-label={t('plp.maxPrice')}
+                containerClassName="min-w-0"
+                className="w-full"
                 inputMode="numeric"
                 placeholder={t('plp.maxPrice')}
                 value={customMax}
