@@ -1,6 +1,14 @@
 {
   "name": "goodthings-market",
+  "version": "0.1.0",
   "private": true,
+  "description": "TypeScript full-stack single-store e-commerce demo with catalog, cart, orders, payments, admin and AI assistant.",
+  "license": "MIT",
+  "author": "GoodthingsMarket contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-account/GoodthingsMarket.git"
+  },
   "type": "module",
   "packageManager": "pnpm@9.15.0",
   "engines": {

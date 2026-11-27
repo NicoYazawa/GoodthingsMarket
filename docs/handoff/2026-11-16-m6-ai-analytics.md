@@ -111,7 +111,7 @@ docker compose up -d
 pnpm --filter @gm/shared build
 pnpm --filter @gm/web dev     # http://localhost:5173
 # AI 导购：/assistant（需登录）；未配置 LLM 会降级并提示
-# 看板：/admin/analytics（ADMIN：admin@goodthings.market / Admin!2345678）
+# 看板：/admin/analytics（ADMIN：admin@goodthings.market / <见 .env 的 SEED_ADMIN_PASSWORD>）
 ```
 
 - 配置 LLM：`.env` 填 `LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_API_KEY=...`、`LLM_MODEL=deepseek-chat`；重启 API。

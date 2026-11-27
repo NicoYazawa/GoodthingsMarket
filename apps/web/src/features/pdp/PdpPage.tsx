@@ -71,6 +71,10 @@ export function PdpPage() {
   const description = lang === 'zh' ? data.descriptionI18n.zh : data.descriptionI18n.en;
   const selectedSku = data.skus.find((sku) => sku.id === skuId) ?? null;
   const maxQuantity = Math.max(1, Math.min(99, selectedSku?.stock ?? 99));
+  const orderedImages = [...data.images].sort((a, b) => a.sort - b.sort);
+  const selectedSkuIndex = data.skus.findIndex((sku) => sku.id === skuId);
+  // 仅当图片数与 SKU 数一致才按规格顺序联动，避免「多图单规格」商品误切图片
+  const specImageIndex = orderedImages.length === data.skus.length && selectedSkuIndex >= 0 ? selectedSkuIndex : 0;
 
   async function addToCart() {
     if (!selectedSku) return;
@@ -112,7 +116,12 @@ export function PdpPage() {
       </nav>
 
       <div className="grid gap-10 md:grid-cols-2">
-        <ImageGallery key={id} images={data.images} alt={name} />
+        <ImageGallery
+          key={`${id}-${skuId ?? 'none'}`}
+          images={orderedImages}
+          alt={name}
+          initialIndex={specImageIndex}
+        />
 
         <div>
           <h1 className="text-3xl font-extrabold text-ink">{name}</h1>

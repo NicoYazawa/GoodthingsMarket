@@ -97,24 +97,6 @@ export function HomePage() {
           <EmptyState title={t('common.empty')} description={t('home.emptyDesc')} />
         )}
       </section>
-
-      {/* 4. AI 导购横幅（跳转 /assistant） */}
-      <section className="flex flex-col items-center justify-between gap-6 rounded-box bg-brand px-10 py-10 text-white md:flex-row">
-        <div>
-          <h2 className="text-xl font-bold">✦ {t('home.bannerAiTitle')}</h2>
-          <p className="mt-2 max-w-xl text-sm text-white/75">{t('home.bannerAiSub')}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {[t('home.bannerAiChip1'), t('home.bannerAiChip2')].map((chip) => (
-              <span key={chip} className="rounded-pill border border-white/25 px-3 py-1 text-xs text-white/85">
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-        <Link to="/assistant" className="inline-flex items-center justify-center rounded-pill border border-white/40 px-6 py-2.5 text-[15px] font-semibold text-white hover:border-white">
-          {t('home.bannerAiCta')}
-        </Link>
-      </section>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type {
 } from '@gm/shared';
 import { ErrorCodes } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { toSafeAddressSnapshot } from '../common/pii.js';
 import { OrderStateMachine } from './order-state-machine.js';
 import { toAdminOrderDetail, toAdminOrderListItem, toOrderDetail, toOrderListItem, type OrderFull } from './mappers.js';
 
@@ -87,7 +88,7 @@ export class OrdersService {
         data: {
           orderNo: newOrderNo(),
           userId,
-          addressSnapshot: address as unknown as object,
+          addressSnapshot: toSafeAddressSnapshot(address) as unknown as object,
           totalAmount: total,
           status: 'PENDING_PAYMENT',
           cancelDeadline: new Date(Date.now() + ORDER_CANCEL_MINUTES * 60_000),

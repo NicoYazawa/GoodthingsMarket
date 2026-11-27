@@ -22,10 +22,7 @@ export const enUS = {
     categoriesLabel: 'Product categories',
     sectionHot: 'Hot Picks', sectionHotSub: '今日热销', viewAll: 'View all',
     loadFailed: 'Failed to load products, please retry', emptyDesc: 'Good things are coming soon',
-    bannerAiTitle: 'AI Guide · Find what you want',
-    bannerAiSub: 'Describe your scene and budget, and AI picks the best few in seconds.',
     bannerAiChip1: 'Fragrance gift under ¥200', bannerAiChip2: 'Storage for small apartments',
-    bannerAiCta: 'Start AI Guide',
   },
   plp: {
     aiEntry: 'Open AI Guide',
@@ -168,13 +165,7 @@ export const enUS = {
     shipHint: 'Only PAID orders can be shipped', addressUnavailable: 'Address unavailable',
   },
   footer: {
-    guide: 'Shopping Guide', shipping: 'Shipping', service: 'After-Sales', about: 'About',
-    guide1: 'How to shop', guide2: 'Membership', guide3: 'FAQ', guide4: 'Gift cards',
-    shipping1: 'Delivery coverage', shipping2: 'Shipping rates', shipping3: 'Track order', shipping4: 'Inspect on delivery',
-    service1: 'Returns & exchanges', service2: 'Refunds', service3: 'Invoices', service4: 'Contact support',
-    about1: 'Our story', about2: 'Selection standards', about3: 'Careers', about4: 'Contact us',
     copyright: '© 2026 GoodthingsMarket · All rights reserved',
-    icp: 'ICP placeholder · Yue ICP Bei 2026000000-1',
   },
   notFound: {
     title: 'Page not found', desc: 'The page may have moved or the link is wrong', backHome: 'Back to home',

@@ -53,8 +53,11 @@ export class StripeProvider implements PaymentProviderAdapter {
   }
 
   async verifyCallback(req: RawCallbackRequest): Promise<VerifiedPaymentCallback | null> {
-    if (!this.webhookSecret) {
-      throw new ServiceUnavailableException({ code: ErrorCodes.PAYMENT_NOT_CONFIGURED, message: 'STRIPE_WEBHOOK_SECRET missing' });
+    if (!this.secretKey || !this.webhookSecret) {
+      throw new ServiceUnavailableException({
+        code: ErrorCodes.PAYMENT_NOT_CONFIGURED,
+        message: 'STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET missing',
+      });
     }
     const signature = headerValue(req.headers['stripe-signature']);
     if (!signature || !req.rawBody) {
@@ -62,7 +65,7 @@ export class StripeProvider implements PaymentProviderAdapter {
     }
     let event: Stripe.Event;
     try {
-      event = new Stripe(this.secretKey ?? 'sk_test_placeholder').webhooks.constructEvent(
+      event = new Stripe(this.secretKey).webhooks.constructEvent(
         req.rawBody,
         signature,
         this.webhookSecret,

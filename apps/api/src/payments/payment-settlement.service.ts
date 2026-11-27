@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ErrorCodes } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderStateMachine } from '../orders/order-state-machine.js';
+import { sanitizePaymentCallback } from '../common/pii.js';
 import type { VerifiedPaymentCallback } from './payment-provider.interface.js';
 
 /**
@@ -44,7 +45,7 @@ export class PaymentSettlementService {
         data: {
           status: 'SUCCESS',
           externalTradeNo: callback.externalTradeNo,
-          callbackRaw: callback.raw as object,
+          callbackRaw: sanitizePaymentCallback(callback.raw) as unknown as object,
           paidAt: new Date(),
         },
       });

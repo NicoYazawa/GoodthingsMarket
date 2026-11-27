@@ -144,7 +144,7 @@ pnpm build
 
 - API base：`http://localhost:3000/api`（`VITE_API_URL` 可覆盖）。
 - 认证：refresh token httpOnly cookie `gm_rt`，access token 只存内存，401 静默 refresh 重试一次。
-- 演示账号（seed）：`demo@goodthings.market / Demo!2345678`、`admin@goodthings.market / Admin!2345678`。
+- 演示账号（seed）：`demo@goodthings.market / <见 .env 的 SEED_DEMO_PASSWORD>`、`admin@goodthings.market / <见 .env 的 SEED_ADMIN_PASSWORD>`。
 - 演示闭环：登录 → 详情加购 → 购物车 → 结算（选/加地址）→ 下单 → 订单列表/详情（取消/确认收货）→ 个人中心地址管理。
 
 ---

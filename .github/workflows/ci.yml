@@ -18,16 +18,15 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: gm
-          POSTGRES_PASSWORD: gm
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}
           POSTGRES_DB: goodthings_test
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U gm -d goodthings_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
-      TEST_DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
-      JWT_SECRET: ci-secret-at-least-32-bytes-long-000000
+      DATABASE_URL: "postgresql://gm:${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}@localhost:5432/goodthings_test"
+      TEST_DATABASE_URL: "postgresql://gm:${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}@localhost:5432/goodthings_test"
       JWT_ISSUER: goodthings-market
       JWT_AUDIENCE: web
     steps:
@@ -39,6 +38,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Generate CI JWT secret
+        run: |
+          echo "JWT_SECRET=$(node -e 'console.log(require("crypto").randomBytes(48).toString("base64url"))')" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - name: Build shared
         run: pnpm --filter @gm/shared build
@@ -71,16 +73,15 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: gm
-          POSTGRES_PASSWORD: gm
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}
           POSTGRES_DB: goodthings_test
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U gm -d goodthings_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
-      TEST_DATABASE_URL: postgresql://gm:gm@localhost:5432/goodthings_test
-      JWT_SECRET: ci-secret-at-least-32-bytes-long-000000
+      DATABASE_URL: "postgresql://gm:${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}@localhost:5432/goodthings_test"
+      TEST_DATABASE_URL: "postgresql://gm:${{ secrets.CI_POSTGRES_PASSWORD || 'ci-only-postgres-password' }}@localhost:5432/goodthings_test"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -90,6 +91,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Generate CI JWT secret
+        run: |
+          echo "JWT_SECRET=$(node -e 'console.log(require("crypto").randomBytes(48).toString("base64url"))')" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @gm/shared build
       - name: Shared mutation

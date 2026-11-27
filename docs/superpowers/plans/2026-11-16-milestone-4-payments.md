@@ -641,7 +641,7 @@ export class StripeProvider implements PaymentProviderAdapter {
     if (!signature || !req.rawBody) throw invalid();
     let event: Stripe.Event;
     try {
-      event = new Stripe(this.secretKey ?? 'sk_test_placeholder').webhooks.constructEvent(req.rawBody, signature, this.webhookSecret);
+      event = new Stripe(this.secretKey).webhooks.constructEvent(req.rawBody, signature, this.webhookSecret);
     } catch {
       throw new BadRequestException({ code: ErrorCodes.PAYMENT_CALLBACK_INVALID, message: 'Invalid Stripe signature' });
     }

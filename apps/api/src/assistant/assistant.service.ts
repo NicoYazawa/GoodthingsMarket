@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/c
 import type { AssistantChatInput, AssistantChatResult, AssistantProductCard } from '@gm/shared';
 import { ErrorCodes } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { sanitizeAnalyticsQuery } from '../common/pii.js';
 import { ProductRepository } from '../catalog/product.repository.js';
 import { LLM_CLIENT, type LlmClient, type LlmMessage } from './llm.client.js';
 
@@ -119,7 +120,7 @@ export class AssistantService {
       data: {
         type: 'AI_QUERY',
         source: 'AI_ASSISTANT',
-        query: result.query,
+        query: sanitizeAnalyticsQuery(result.query),
         userId,
         metadata: { resultCount: result.products.length, fallback: result.fallback },
       },

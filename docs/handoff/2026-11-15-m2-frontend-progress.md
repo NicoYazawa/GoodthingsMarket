@@ -180,7 +180,7 @@ pnpm build
 
 - API base：`http://localhost:3000/api`（`VITE_API_URL` 可覆盖）；`globalPrefix='api'`，CORS 放行 `http://localhost:5173` + credentials。
 - 认证模型：refresh token 走 httpOnly cookie `gm_rt`（path=/api/auth），access token 只存内存，靠 `/auth/refresh` 静默续期。
-- 演示账号（seed）：`demo@goodthings.market / Demo!2345678`（CUSTOMER）、`admin@goodthings.market / Admin!2345678`（ADMIN）。
+- 演示账号（seed）：`demo@goodthings.market / <见 .env 的 SEED_DEMO_PASSWORD>`（CUSTOMER）、`admin@goodthings.market / <见 .env 的 SEED_ADMIN_PASSWORD>`（ADMIN）。
 
 ---
 

@@ -15,3 +15,8 @@ api-coverage.log
 stryker-*.log
 api-dev.log
 web-dev.log
+# 本地工具与过程资料
+.claude/
+.workbuddy/
+prototype/
+/screenshots/

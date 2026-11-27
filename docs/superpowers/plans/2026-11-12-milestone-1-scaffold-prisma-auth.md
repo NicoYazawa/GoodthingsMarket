@@ -200,7 +200,7 @@ coverage/
 ```
 DATABASE_URL=postgresql://gm:gm@localhost:5432/goodthings
 TEST_DATABASE_URL=postgresql://gm:gm@localhost:5432/goodthings_test
-JWT_SECRET=change-me-min-32-bytes-secret-value-000000
+JWT_SECRET=
 JWT_ISSUER=goodthings-market
 JWT_AUDIENCE=web
 PORT=3000
@@ -2162,8 +2162,8 @@ import { CredentialsService } from '../src/auth/credentials.service.js';
 import { UsersRepository } from '../src/users/users.repository.js';
 
 const SEEDS = [
-  { email: 'admin@goodthings.market', password: 'Admin!2345678', name: 'Admin', role: 'ADMIN' as const },
-  { email: 'demo@goodthings.market', password: 'Demo!2345678', name: 'Demo User', role: 'CUSTOMER' as const },
+  { email: 'admin@goodthings.market', password: '<见 .env 的 SEED_ADMIN_PASSWORD>', name: 'Admin', role: 'ADMIN' as const },
+  { email: 'demo@goodthings.market', password: '<见 .env 的 SEED_DEMO_PASSWORD>', name: 'Demo User', role: 'CUSTOMER' as const },
 ];
 
 async function main() {
@@ -2217,8 +2217,8 @@ main().catch((e) => {
     pnpm --filter @gm/api exec vitest run     # 需 docker postgres 在跑（测试库自动创建）
 
 演示账号（仅开发用，上线必须改）：
-- admin@goodthings.market / Admin!2345678 （ADMIN）
-- demo@goodthings.market / Demo!2345678 （CUSTOMER）
+- admin@goodthings.market / <见 .env 的 SEED_ADMIN_PASSWORD> （ADMIN）
+- demo@goodthings.market / <见 .env 的 SEED_DEMO_PASSWORD> （CUSTOMER）
 
 ## 认证 HTTP 契约
 

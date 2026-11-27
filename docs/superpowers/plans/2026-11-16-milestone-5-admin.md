@@ -574,7 +574,7 @@ it('编辑商品：回填商品并 PATCH（完整字段）', async () => { ... }
 ```markdown
 ## 管理后台（里程碑 5）
 
-- 入口：http://localhost:5173/admin（需 ADMIN 登录：seed 账号 `admin@goodthings.market` / `Admin!2345678`）。
+- 入口：http://localhost:5173/admin（需 ADMIN 登录：seed 账号 `admin@goodthings.market` / `<见 .env 的 SEED_ADMIN_PASSWORD>`）。
 - 页面：经营概览（真实计数）、商品/分类/SKU 管理（含上下架、图片与 SKU 编辑）、订单管理（状态筛选、详情、发货填物流单号）。
 - 发货：PAID 订单 → 填跟踪号/承运商 → 订单变 SHIPPED，买家端订单详情展示物流；发货 7 天后自动 COMPLETED（既有扫描器）。
 - 数据看板（recharts）归里程碑 6，当前为入口占位。

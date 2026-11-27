@@ -68,4 +68,26 @@ describe('apiFetch', () => {
     const retryInit = retryCall![1] as RequestInit;
     expect((retryInit.headers as Headers).get('Authorization')).toBe('Bearer fresh');
   });
+
+  it('并发 401 只刷新一次，避免 refresh token 复用吊销整族', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ code: 'AUTH_UNAUTHENTICATED' }, 401))
+      .mockResolvedValueOnce(jsonResponse({ code: 'AUTH_UNAUTHENTICATED' }, 401))
+      .mockResolvedValueOnce(jsonResponse({ accessToken: 'fresh', expiresIn: 900 }))
+      .mockResolvedValueOnce(jsonResponse({ items: [1] }))
+      .mockResolvedValueOnce(jsonResponse({ items: [2] }));
+
+    const [first, second] = await Promise.all([
+      apiFetchAuthed<{ items: number[] }>('/cart'),
+      apiFetchAuthed<{ items: number[] }>('/addresses'),
+    ]);
+
+    expect(first.items).toEqual([1]);
+    expect(second.items).toEqual([2]);
+    // 2 个原请求 + 1 次续期 + 2 次重试；若没有单飞会是 6 次
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    const refreshCalls = fetchMock.mock.calls.filter((call) => String(call[0]).includes('/auth/refresh'));
+    expect(refreshCalls).toHaveLength(1);
+  });
 });

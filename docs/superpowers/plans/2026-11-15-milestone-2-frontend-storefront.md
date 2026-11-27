@@ -1458,7 +1458,7 @@ pnpm --filter @gm/shared build
 pnpm --filter @gm/web dev     # http://localhost:5173（API 已放行该源）
 ```
 
-- 演示：首页浏览 → 分类/搜索进 PLP → PDP 选规格加购（需登录；登录页用 seed 账号 `demo@goodthings.market` / `Demo!2345678`）。
+- 演示：首页浏览 → 分类/搜索进 PLP → PDP 选规格加购（需登录；登录页用 seed 账号 `demo@goodthings.market` / `<见 .env 的 SEED_DEMO_PASSWORD>`）。
 - 语言切换在顶栏（中/EN），偏好存 localStorage。
 - AI 导购入口为占位（里程碑 6 开放）；收藏、评价、优惠为二期元素，首版隐藏/占位。
 ```

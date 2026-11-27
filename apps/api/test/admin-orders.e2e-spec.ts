@@ -102,7 +102,7 @@ describe('admin orders', () => {
     expect(list.body.total).toBe(1);
     expect(list.body.page).toBe(1);
     expect(list.body.limit).toBe(20);
-    expect(list.body.items[0]).toMatchObject({ id: orderId, status: 'PENDING_PAYMENT', user: { email: 'a@b.com' } });
+    expect(list.body.items[0]).toMatchObject({ id: orderId, status: 'PENDING_PAYMENT', user: { email: 'a***@b.com' } });
 
     const byNo = await auth(request(app.getHttpServer()).get(`/api/admin/orders?orderNo=${list.body.items[0].orderNo}`), admin);
     expect(byNo.body.total).toBe(1);
@@ -123,7 +123,7 @@ describe('admin orders', () => {
     expect(detail.body.order.trackingNo).toBeNull();
     expect(detail.body.order.carrier).toBeNull();
     expect(detail.body.order.items).toHaveLength(1);
-    expect(detail.body.user).toMatchObject({ email: 'a@b.com', role: 'CUSTOMER' });
+    expect(detail.body.user).toMatchObject({ email: 'a***@b.com', role: 'CUSTOMER' });
 
     const missing = await auth(request(app.getHttpServer()).get('/api/admin/orders/nope'), admin);
     expect(missing.status).toBe(404);

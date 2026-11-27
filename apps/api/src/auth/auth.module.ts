@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthenticationModule, AuthenticationStorage, PasswordHasher } from '@nestjs/authentication';
 import { env } from '../env.js';
+import { requireJwtSecret } from '../config/jwt-secret.js';
 import { UsersModule } from '../users/users.module.js';
 import { AUTH_FACADE } from './auth.facade.js';
 import { AuthController } from './auth.controller.js';
@@ -14,7 +15,7 @@ import { PrismaRefreshTokenStore } from './refresh-token.store.js';
     UsersModule,
     AuthenticationModule.forRoot({
       accessToken: {
-        key: env('JWT_SECRET'),
+        key: requireJwtSecret(),
         issuer: env('JWT_ISSUER'),
         audience: env('JWT_AUDIENCE'),
         ttl: '15m',

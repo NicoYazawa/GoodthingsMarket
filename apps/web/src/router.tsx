@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/layout/Layout.js';
 import { HomePage } from './features/home/HomePage.js';
@@ -12,17 +13,44 @@ import { CheckoutPage } from './features/checkout/CheckoutPage.js';
 import { OrdersPage } from './features/orders/OrdersPage.js';
 import { OrderDetailPage } from './features/orders/OrderDetailPage.js';
 import { PayPage } from './features/pay/PayPage.js';
-import { AssistantPage } from './features/assistant/AssistantPage.js';
 import { NotFoundPage } from './features/NotFoundPage.js';
-import { AdminGuard } from './features/admin/AdminGuard.js';
-import { AdminLayout } from './features/admin/AdminLayout.js';
-import { AdminOverviewPage } from './features/admin/AdminOverviewPage.js';
-import { AdminProductsPage } from './features/admin/AdminProductsPage.js';
-import { AdminProductEditorPage } from './features/admin/AdminProductEditorPage.js';
-import { AdminCategoriesPage } from './features/admin/AdminCategoriesPage.js';
-import { AdminOrdersPage } from './features/admin/AdminOrdersPage.js';
-import { AdminOrderDetailPage } from './features/admin/AdminOrderDetailPage.js';
-import { AdminAnalyticsPage } from './features/admin/AdminAnalyticsPage.js';
+
+const AssistantPage = lazy(async () => {
+  const loaded = await import('./features/assistant/AssistantPage.js');
+  return { default: loaded.AssistantPage };
+});
+
+const AdminShell = lazy(async () => {
+  const [guard, shell] = await Promise.all([
+    import('./features/admin/AdminGuard.js'),
+    import('./features/admin/AdminLayout.js'),
+  ]);
+  const AdminGuard = guard.AdminGuard;
+  const AdminLayout = shell.AdminLayout;
+  return { default: () => <AdminGuard><AdminLayout /></AdminGuard> };
+});
+const AdminOverviewPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminOverviewPage.js')).AdminOverviewPage,
+}));
+const AdminProductsPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminProductsPage.js')).AdminProductsPage,
+}));
+const AdminProductEditorPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminProductEditorPage.js')).AdminProductEditorPage,
+}));
+const AdminCategoriesPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminCategoriesPage.js')).AdminCategoriesPage,
+}));
+const AdminOrdersPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminOrdersPage.js')).AdminOrdersPage,
+}));
+const AdminOrderDetailPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminOrderDetailPage.js')).AdminOrderDetailPage,
+}));
+// recharts 体积较大，仅进入看板时加载，避免拖累买家端主包
+const AdminAnalyticsPage = lazy(async () => ({
+  default: (await import('./features/admin/AdminAnalyticsPage.js')).AdminAnalyticsPage,
+}));
 
 export function AppRoutes() {
   return (
@@ -75,11 +103,13 @@ export function AppRoutes() {
         />
         <Route
           path="/assistant"
-          element={
-            <ProtectedRoute>
+        element={
+          <ProtectedRoute>
+            <Suspense fallback={<div className="p-8 text-sm text-ink-3">加载中…</div>}>
               <AssistantPage />
-            </ProtectedRoute>
-          }
+            </Suspense>
+          </ProtectedRoute>
+        }
         />
         <Route
           path="/orders/:id/pay"
@@ -96,9 +126,9 @@ export function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <AdminGuard>
-            <AdminLayout />
-          </AdminGuard>
+          <Suspense fallback={<div className="p-8 text-sm text-ink-3">加载中…</div>}>
+            <AdminShell />
+          </Suspense>
         }
       >
         <Route index element={<AdminOverviewPage />} />
@@ -108,7 +138,14 @@ export function AppRoutes() {
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="orders/:id" element={<AdminOrderDetailPage />} />
-        <Route path="analytics" element={<AdminAnalyticsPage />} />
+        <Route
+          path="analytics"
+          element={
+            <Suspense fallback={<div className="p-8 text-sm text-ink-3">加载中…</div>}>
+              <AdminAnalyticsPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

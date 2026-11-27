@@ -35,10 +35,10 @@ function json(body: unknown, status = 200): Response {
 }
 
 /** 按 URL 片段路由 fetch；未匹配返回 401（游客 boot）。 */
-function mockFetch(handlers: Record<string, () => Response> = {}) {
+function mockFetch(handlers: Record<string, () => Response> = {}, productOverride = product) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input);
-    if (url.includes('/api/products/p1')) return json(product);
+    if (url.includes('/api/products/p1')) return json(productOverride);
     const fragment = Object.keys(handlers).find((key) => url.includes(key));
     if (fragment) return handlers[fragment]!();
     return json({ code: 'AUTH_UNAUTHENTICATED' }, 401);
@@ -173,5 +173,34 @@ describe('PdpPage', () => {
 
     await waitFor(() => expect(screen.getByText('已加入购物车')).toBeInTheDocument());
     expect(cartBodies).toEqual([{ skuId: 's1', quantity: 1 }]);
+  });
+
+  it('规格切换联动主图；主图容器固定 4:5 不被拉伸留白', async () => {
+    const mug = {
+      ...product,
+      images: [
+        { id: 'i1', url: 'https://img/green.jpg', sort: 0 },
+        { id: 'i2', url: 'https://img/white.jpg', sort: 1 },
+      ],
+      skus: [
+        { id: 's1', specName: '军绿', price: 69, stock: 38, skuCode: 'G' },
+        { id: 's2', specName: '米白', price: 69, stock: 34, skuCode: 'W' },
+      ],
+    };
+    mockFetch({}, mug);
+    renderPdp();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: '云感四件套' })).toBeInTheDocument(),
+    );
+
+    const mainImage = screen.getByAltText('云感四件套') as HTMLImageElement;
+    expect(mainImage.src).toContain('/green.jpg');
+    expect(mainImage.parentElement?.className).toContain('aspect-[4/5]');
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: '米白' }));
+    await waitFor(() =>
+      expect((screen.getByAltText('云感四件套') as HTMLImageElement).src).toContain('/white.jpg'),
+    );
   });
 });

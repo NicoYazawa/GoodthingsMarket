@@ -87,6 +87,25 @@ describe('analytics events', () => {
     expect(missingProduct.body.code).toBe('VALIDATION_FAILED');
   });
 
+  it('公开端点拒绝 AI_QUERY；搜索词入库前打码', async () => {
+    const denied = await request(app.getHttpServer()).post('/api/events/track-public').send({
+      type: 'AI_QUERY',
+      source: 'AI_ASSISTANT',
+      query: 'x',
+    });
+    expect(denied.status).toBe(400);
+    expect(denied.body.code).toBe('VALIDATION_FAILED');
+
+    const res = await request(app.getHttpServer()).post('/api/events/track-public').send({
+      type: 'SEARCH',
+      source: 'STANDARD',
+      query: '联系 13800138000',
+    });
+    expect(res.status).toBe(201);
+    const event = await prisma.analyticsEvent.findUniqueOrThrow({ where: { id: res.body.id } });
+    expect(event.query).toBe('联系 [phone]');
+  });
+
   it('metadata 过大 → 400（防大 payload 滥用）', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/events/track-public')

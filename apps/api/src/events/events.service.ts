@@ -1,6 +1,7 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ErrorCodes, type TrackEventInput } from '@gm/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { sanitizeAnalyticsQuery } from '../common/pii.js';
 
 const NEEDS_QUERY = new Set(['SEARCH', 'AI_QUERY']);
 const NEEDS_PRODUCT = new Set(['PRODUCT_CLICK', 'PRODUCT_VIEW', 'ADD_TO_CART']);
@@ -17,6 +18,9 @@ export class EventsService {
   /** 采集行为事件；userId 由鉴权层决定（公开端点传 null），不接受请求体自报。 */
   async track(input: TrackEventInput, userId: string | null, ip?: string): Promise<{ id: string }> {
     if (userId === null && ip) this.checkPublicRate(ip);
+    if (userId === null && input.type === 'AI_QUERY') {
+      throw new BadRequestException({ code: ErrorCodes.VALIDATION_FAILED, message: 'AI_QUERY requires authentication' });
+    }
     if (NEEDS_QUERY.has(input.type) && !input.query) {
       throw new BadRequestException({ code: ErrorCodes.VALIDATION_FAILED, message: 'query is required for this event type' });
     }
@@ -31,7 +35,7 @@ export class EventsService {
       data: {
         type: input.type,
         source: input.source,
-        query: input.query ?? null,
+        query: sanitizeAnalyticsQuery(input.query),
         productId: input.productId ?? null,
         userId,
         metadata: metadata as object,

@@ -29,7 +29,7 @@ pnpm check:encoding                       # 编码守卫（CI 在 lint 前执行
 
 - 测试不得访问真实网络：支付用 fake adapter / 本地测试签名；LLM 用 fake `LLM_CLIENT` 注入；测试库固定用 `TEST_DATABASE_URL`（5433），跑测试前确认 DB 已启动。
 - 订单状态迁移只走 `OrderStateMachine`；GMV/订单类指标以 Order/Payment 表为准（事件表只记行为）。
-- 管理端接口必须 `AuthenticationGuard + AdminGuard`；seed 管理员：`admin@goodthings.market / Admin!2345678`。
+- 管理端接口必须 `AuthenticationGuard + AdminGuard`；seed 管理员：`admin@goodthings.market / <见 .env 的 SEED_ADMIN_PASSWORD>`。
 - AI 导购未配置 `LLM_BASE_URL/LLM_API_KEY` 时自动降级为关键词搜索（不报错）；支付/AI 环境变量见 `.env.example`。
 - `prototype/` 不纳入版本控制；接口契约变更要同步 `packages/shared`。
 - 提交前至少：`shared build` → `web tsc --noEmit` → `pnpm test` → `pnpm lint`；新增行为补测试。
